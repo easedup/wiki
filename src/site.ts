@@ -1,3 +1,5 @@
+import type { WikiEnv } from "./env";
+
 // Site identity, read from wrangler.jsonc `vars` so a deployment can brand
 // itself without code changes. Every field has a neutral default.
 export type Site = {
@@ -9,7 +11,7 @@ export type Site = {
   homeUrl: string;
 };
 
-export function siteConfig(env: Env): Site {
+export function siteConfig(env: WikiEnv): Site {
   return {
     name: env.SITE_NAME || env.CONTENT_PREFIX,
     logoUrl: env.LOGO_URL || "/logo.svg",

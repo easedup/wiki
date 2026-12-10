@@ -80,3 +80,22 @@
 **Tasks:**
 - [ ] Return a clear error or empty result from both the agent-facing search tool and the on-site search on a backend failure.
 - [ ] Confirm a search failure never affects any other page or feature.
+
+---
+
+## Story 9.6 — Keep public endpoints from being abused
+
+**As a** Content Owner, **I want** every endpoint that accepts input from the public (feedback, interaction tracking, search) to reject malformed or oversized input, **so that** they can't be used to flood analytics with junk, inject arbitrary data into reports, or run up costs.
+
+**Priority:** Should
+**Acceptance criteria:**
+- Each public input endpoint accepts only the fields and values it expects (e.g. event names and ratings from a fixed list), and rejects anything else.
+- Free-text inputs are length-capped before they're stored or forwarded.
+- Anything forwarded to a notification channel (Story 5.4) is escaped so a reader can't inject mentions, links or formatting into it.
+- Abusive request volumes are rate-limited without affecting normal reading.
+
+**Tasks:**
+- [ ] Validate every public input endpoint against an allow-list of fields and values.
+- [ ] Cap the length of every free-text input.
+- [ ] Escape reader-supplied text before forwarding it to any notification channel.
+- [ ] Rate-limit public input endpoints.

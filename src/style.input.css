@@ -32,6 +32,12 @@
   --color-mute-2: #808080;
   --color-accent: #00558b;
   --color-accent-dark: #00446f;
+  /* Callout variants (tip, important, warning, caution; note uses accent).
+     Each is at least 4.5:1 against the background, for the label text. */
+  --color-tip: #2e7d32;
+  --color-important: #6639a6;
+  --color-warning: #8a5a00;
+  --color-caution: #b3261e;
 
   --font-sans: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Fira Code", Consolas, monospace;

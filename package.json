@@ -3,6 +3,24 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "wiki": "scripts/cli.mjs"
+  },
+  "files": [
+    "src",
+    "public",
+    "scripts",
+    "wrangler.jsonc",
+    "LICENSE",
+    "LICENSES",
+    "NOTICE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
   "packageManager": "pnpm@10.29.3",
   "scripts": {
     "dev": "npm run css:build && wrangler dev",
@@ -13,7 +31,13 @@
     "css:watch": "tailwindcss -i ./src/style.input.css -o ./public/style.css --watch",
     "deploy": "npm run css:build && wrangler deploy",
     "content:upload": "node scripts/upload-content.mjs",
-    "content:upload:local": "node scripts/upload-content.mjs --local"
+    "content:upload:local": "node scripts/upload-content.mjs --local",
+    "content:review": "node scripts/review-due.mjs",
+    "wikis:list": "node scripts/wikis.mjs list",
+    "wikis:upload": "node scripts/wikis.mjs upload",
+    "wikis:deploy": "node scripts/wikis.mjs deploy",
+    "wikis:dev": "node scripts/wikis.mjs dev",
+    "version": "npm run css:build && git add public/style.css CHANGELOG.md"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.0.0",

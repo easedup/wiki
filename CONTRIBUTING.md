@@ -28,3 +28,17 @@ pnpm run dev        # check the change in the browser and at /mcp
 ```
 
 Never commit `.env`, `.dev.vars`, account IDs or API tokens.
+
+## Releasing
+
+Versions follow [Semantic Versioning](https://semver.org/); README.md's
+"Versions" section says what counts as a breaking change.
+
+1. In CHANGELOG.md, rename `[Unreleased]` to `[x.y.z] - YYYY-MM-DD` and
+   start a new empty `[Unreleased]` above it.
+2. `pnpm version x.y.z` (or `patch`, `minor`, `major`). This bumps
+   package.json, rebuilds `public/style.css`, commits and tags `vx.y.z`.
+3. `git push --follow-tags`.
+
+Projects that depend on wiki pick the release up by changing the tag in
+their package.json.

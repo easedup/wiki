@@ -18,6 +18,7 @@
 
 **Tasks:**
 - [ ] Provide a search entry point reachable from every page.
+- [ ] (Could) Open search from a keyboard shortcut on any page, without stealing the key while the reader is typing in a field.
 - [ ] Return ranked results with a relevance-judging preview, not just a bare link.
 - [ ] Link each result to the specific heading it matched, when the source content identifies one.
 

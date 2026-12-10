@@ -82,3 +82,24 @@
 **Tasks:**
 - [ ] Define what "due for review" means (a fixed interval, or tied to the source's own revision cadence, where one exists).
 - [ ] Surface a review-due flag to the content owner before considering any reader-facing treatment.
+
+---
+
+## Story 5.6 — Keep attribution attached when an agent reuses content
+
+**As a** Content Owner (and, indirectly, the Source of Record), **I want** every piece of content an AI agent retrieves to carry its licence and attribution with it, **so that** attribution survives into whatever the agent produces, rather than living only on a web page the agent never shows its user.
+
+**Priority:** Should — expected wherever the content's licence requires attribution (e.g. Creative Commons BY licences); situational otherwise.
+**Acceptance criteria:**
+- Every successful agent-facing tool result carries the licence, an attribution statement, any reuse conditions, the original source and the content's version, where known.
+- The attribution is present both as text the model actually reads and as structured fields a client can process programmatically.
+- A single-page result narrows the attribution to that page (its own source and dates) where its metadata allows; multi-page results carry the space-level attribution.
+- A space with no attribution configured still returns a sensible statement pointing to its usage terms, never a blank.
+- The attribution points to a human-readable terms page that always exists (Story 5.3).
+
+**Tasks:**
+- [ ] Define one space-level source of attribution data (licence, statement, conditions, source, version), maintained with the content.
+- [ ] Attach attribution to every successful agent-facing tool result, as readable text and as structured fields.
+- [ ] Narrow attribution to the page for single-page results, filling any per-page statement only when every value it needs is known.
+- [ ] Fall back to a generic statement and terms link when no attribution is configured.
+- [ ] Ensure the linked terms page exists for every space, generating it from the attribution data when no hand-written page exists.

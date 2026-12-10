@@ -18,6 +18,8 @@ export type NavIndex = {
   organisation?: { name?: string; link?: string };
   /** Optional title, used for the home page and the get_all heading. */
   title?: string;
+  /** Optional one-sentence summary: /llms.txt and the home page's meta description. */
+  description?: string;
   /** Optional original source of the content, linked from the home page. */
   source?: { name?: string; link?: string };
   // Licence/attribution for MCP responses — see attribution.ts.
@@ -43,18 +45,41 @@ export function containsPath(item: NavItem, currentPath: string): boolean {
   return (item.items ?? []).some((child) => containsPath(child, currentPath));
 }
 
-// Ancestor group names from a tab's own items down to (but excluding) the
-// leaf item whose own href is currentPath — page.tsx renders these as a
-// breadcrumb above the page title, prefixed with the tab name containsPath
+// Ancestor items from a tab's own items down to (but excluding) the leaf
+// item whose own href is currentPath — page.tsx renders these as a
+// breadcrumb above the page title, prefixed with the tab containsPath
 // already resolves separately.
-export function breadcrumbTrail(items: NavItem[], currentPath: string): string[] {
+export function breadcrumbTrail(items: NavItem[], currentPath: string): NavItem[] {
   for (const item of items) {
     if (item.href === currentPath) return [];
     if (containsPath(item, currentPath)) {
-      return [item.name, ...breadcrumbTrail(item.items ?? [], currentPath)];
+      return [item, ...breadcrumbTrail(item.items ?? [], currentPath)];
     }
   }
   return [];
+}
+
+// Every item with its own href in a subtree, depth-first — the reading
+// order the nav tree shows. Used for previous/next links (within one
+// top-level section) and /llms.txt.
+export function flattenLinks(item: NavItem): { name: string; href: string }[] {
+  const own = item.href ? [{ name: item.name, href: item.href }] : [];
+  return [...own, ...(item.items ?? []).flatMap(flattenLinks)];
+}
+
+// Previous/next pages for currentPath, in nav-tree order within its own
+// top-level section. Either side is absent at the start/end of the section
+// rather than looping or crossing into another section.
+export function pageSequence(
+  section: NavItem | undefined,
+  currentPath: string,
+): { prev?: { name: string; href: string }; next?: { name: string; href: string } } {
+  if (!section) return {};
+  const seen = new Set<string>();
+  const links = flattenLinks(section).filter((link) => !seen.has(link.href) && seen.add(link.href));
+  const i = links.findIndex((link) => link.href === currentPath);
+  if (i === -1) return {};
+  return { prev: links[i - 1], next: links[i + 1] };
 }
 
 // The first leaf href in an item's subtree, depth-first — a promoted
@@ -88,4 +113,30 @@ export function navToMarkdown(nav: NavIndex): string {
   if (items.length === 0) return "";
   const heading = nav.title ? `# ${nav.title}\n\n` : "";
   return heading + items.map((item) => itemToMarkdown(item, 0)).join("\n") + "\n";
+}
+
+function mdUrl(origin: string, href: string): string {
+  if (/^https?:\/\//.test(href)) return href;
+  return `${origin}${href === "/" ? "/index" : href}.md`;
+}
+
+// /llms.txt (llmstxt.org): a one-screen manifest of the wiki, built from the
+// same index.yml as the side nav, the sitemap's pages and `get_all`, so it
+// can't drift from them. Top-level pages come first, then one section per
+// top-level group, every link pointing at the page's markdown form.
+export function navToLlmsTxt(nav: NavIndex, siteName: string, origin: string): string {
+  const items = nav.items ?? [];
+  const title = nav.title ?? siteName;
+  const summary =
+    nav.description ??
+    `${title}. Every page is plain markdown: add .md to any page URL. AI agents can also connect to the MCP server at ${origin}/mcp.`;
+  const lines = [`# ${title}`, "", `> ${summary}`, ""];
+  const leaves = items.filter((item) => !item.items?.length && item.href);
+  if (leaves.length) {
+    lines.push(...leaves.map((item) => `- [${item.name}](${mdUrl(origin, item.href!)})`), "");
+  }
+  for (const group of items.filter((item) => item.items?.length)) {
+    lines.push(`## ${group.name}`, "", ...flattenLinks(group).map((link) => `- [${link.name}](${mdUrl(origin, link.href)})`), "");
+  }
+  return lines.join("\n");
 }

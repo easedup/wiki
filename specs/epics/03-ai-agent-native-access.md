@@ -20,6 +20,8 @@
 - [ ] Serve every page's source content in a plain, structured form at a predictable URL.
 - [ ] Serve the same content at the page's normal URL when the request negotiates for it.
 - [ ] Advertise each page's machine-readable equivalent via a discoverable link, not an undocumented URL convention.
+- [ ] Mark responses whose form depends on content negotiation as varying by that header, so shared caches never serve markdown to a browser or HTML to an agent.
+- [ ] (Could) Advertise an approximate size of the machine-readable response (e.g. a token estimate), so an agent can budget its context before reading.
 
 ---
 
@@ -56,6 +58,8 @@
 - [ ] Publish a crawling policy that explicitly addresses AI/agent crawlers.
 - [ ] Publish a machine-readable description of the agent-facing tool server at a well-known location.
 - [ ] Keep every published discovery manifest in sync with the actual running server.
+- [ ] State the content's AI usage preferences (e.g. training, search indexing, use as model input) in a machine-readable form alongside the crawling policy, set to match the content's licence.
+- [ ] Serve registry-facing discovery manifests with cross-origin access, since registries fetch them from other origins.
 
 ---
 
@@ -88,3 +92,20 @@
 - [ ] Decide whether this manifest is generated from the same nav-tree source as the sitemap and tool index, so it can't drift.
 - [ ] Define what "key pages/sections" means for a space with a large number of leaf pages.
 - [ ] Publish the manifest at the space's root alongside other discovery surfaces.
+
+---
+
+## Story 3.6 — Connect my own AI client to the content
+
+**As a** Reader who uses an AI client of my own (a desktop assistant, an IDE agent, a custom integration), **I want** the product to tell me how to connect that client to its agent-facing tool server, **so that** I can work with the whole space from my own tools rather than one page at a time.
+
+**Priority:** Should
+**Acceptance criteria:**
+- From any content page, a reader can find the tool server's name and address without reading developer documentation.
+- Each value can be copied in one action.
+- The name and address shown are the same ones the published discovery manifests describe (Story 3.3).
+
+**Tasks:**
+- [ ] Offer a "connect" action alongside the page's other AI handoffs (Story 3.4), showing the tool server's name and address.
+- [ ] Make each value copyable in one action, with visible confirmation.
+- [ ] Derive the shown values from the same source as the discovery manifests, so they can't drift.

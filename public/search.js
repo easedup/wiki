@@ -1,6 +1,6 @@
-// Drives the side-nav search dialog (markup in render.ts). One of two
-// scripts this site ships (the other is copy-menu.js) — everything else
-// (nav expand/collapse, the "on this page" panel) is plain HTML/CSS. Served
+// Drives the search dialog (markup in page.tsx). Everything else that
+// isn't a script in public/ (nav expand/collapse, the "on this page" panel)
+// is plain HTML/CSS. Served
 // as a static asset (see wrangler.jsonc's `assets` binding), same as
 // style.css, so it never touches worker.ts.
 //
@@ -69,7 +69,7 @@
 
   function render(hits) {
     if (hits.length === 0) {
-      results.innerHTML = `<li class="${EMPTY_CLASS}">No results</li>`;
+      results.innerHTML = `<li class="${EMPTY_CLASS}">No results. Try different or fewer words, or browse the navigation.</li>`;
       return;
     }
     results.innerHTML = hits
@@ -104,11 +104,12 @@
       results.innerHTML = `<li class="${EMPTY_CLASS}">Searching…</li>`;
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+        if (!res.ok) throw new Error(`search ${res.status}`);
         const data = await res.json();
         render(data.results ?? []);
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") return;
-        results.innerHTML = `<li class="${EMPTY_CLASS}">Search failed — try again.</li>`;
+        results.innerHTML = `<li class="${EMPTY_CLASS}">Search isn't working right now. Try again shortly, or browse the navigation.</li>`;
       }
     }, 250);
   });

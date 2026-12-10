@@ -8,6 +8,7 @@
 // to that prefix with a `folder` metadata filter.
 import { ATTRIBUTION_META_KEY, attributionText, resolveAttribution, type Attribution } from "./attribution";
 import { navToMarkdown, parseNavIndex, type NavIndex } from "./nav";
+import type { WikiEnv } from "./env";
 import { parseFrontmatter } from "./render";
 
 type ToolResult = {
@@ -19,7 +20,7 @@ type ToolResult = {
 // The wiki's index.yml — nav tree plus its `attribution:` block. A
 // missing/unreadable index still yields `{}`, so `get`/`search` keep working
 // and fall back to resolveAttribution's generic statement rather than fail.
-async function loadNavSafe(env: Env): Promise<NavIndex> {
+async function loadNavSafe(env: WikiEnv): Promise<NavIndex> {
   try {
     const object = await env.CONTENT.get(`${env.CONTENT_PREFIX}/index.yml`);
     return object ? parseNavIndex(await object.text()) : {};
@@ -50,9 +51,10 @@ function attributed(text: string, attribution: Attribution): ToolResult {
 // `event: "usage"`, so queries can tell them apart from ordinary logs. No
 // bindings or secrets are needed, so a self-hosted copy works as-is.
 //
-// Exported so worker.ts can log site-only events (markdown_view, page_copy,
-// chatgpt_click, claude_click, feedback) with the same shape.
-export function track(env: Env, tool: string, target: string, durationMs: number, resultSize: number, status: "ok" | "error", error = "") {
+// Exported so worker.ts can log site-only events (page_view, not_found,
+// markdown_view, page_copy, chatgpt_click, claude_click, feedback) with the
+// same shape.
+export function track(env: WikiEnv, tool: string, target: string, durationMs: number, resultSize: number, status: "ok" | "error", error = "") {
   console.log({
     event: "usage",
     prefix: env.CONTENT_PREFIX,
@@ -65,7 +67,7 @@ export function track(env: Env, tool: string, target: string, durationMs: number
   });
 }
 
-export async function getAllTool(env: Env, origin: string): Promise<ToolResult> {
+export async function getAllTool(env: WikiEnv, origin: string): Promise<ToolResult> {
   const start = Date.now();
   try {
     // The wiki's nav tree (index.yml) doubles as its index of browsable
@@ -88,7 +90,7 @@ export async function getAllTool(env: Env, origin: string): Promise<ToolResult> 
   }
 }
 
-export async function getTool(env: Env, origin: string, path: string): Promise<ToolResult> {
+export async function getTool(env: WikiEnv, origin: string, path: string): Promise<ToolResult> {
   const start = Date.now();
   try {
     const [object, nav] = await Promise.all([env.CONTENT.get(`${env.CONTENT_PREFIX}${path}.md`), loadNavSafe(env)]);
@@ -183,7 +185,7 @@ function summarize(chunkText: string): { preview: string; anchor?: string } {
 // output, below) and the site's `/api/search` route (json.ts) behind the
 // side-nav search dialog — same query, same ranking, same result shape,
 // just formatted differently for an LLM vs. a browser.
-async function runSearch(env: Env, key_words: string): Promise<SearchHit[]> {
+async function runSearch(env: WikiEnv, key_words: string): Promise<SearchHit[]> {
   const results = await env.AI_SEARCH.search({
     query: key_words,
     ai_search_options: {
@@ -228,7 +230,7 @@ async function runSearch(env: Env, key_words: string): Promise<SearchHit[]> {
     });
 }
 
-export async function searchTool(env: Env, origin: string, key_words: string): Promise<ToolResult> {
+export async function searchTool(env: WikiEnv, origin: string, key_words: string): Promise<ToolResult> {
   const start = Date.now();
   try {
     const [hits, nav] = await Promise.all([runSearch(env, key_words), loadNavSafe(env)]);
@@ -241,7 +243,7 @@ export async function searchTool(env: Env, origin: string, key_words: string): P
         resultText += `Score: ${hit.score.toFixed(3)}\n---\n`;
       }
     } else {
-      resultText += "No relevant pages found for this query.";
+      resultText += 'No relevant pages found for this query. Try different or broader key words, or call "get_all" to browse every page.';
     }
 
     track(env, "search", key_words, Date.now() - start, hits.length, "ok");
@@ -259,8 +261,9 @@ export async function searchTool(env: Env, origin: string, key_words: string): P
 // JSON form of the same search, for the site's `/api/search` route
 // (worker.ts) — the side-nav search dialog's fetch target. Tracked under a
 // distinct usage label ("search_web") so on-site usage doesn't get
-// folded into the MCP tool's numbers.
-export async function searchJson(env: Env, key_words: string): Promise<SearchHit[]> {
+// folded into the MCP tool's numbers. Rethrows on a backend failure so the
+// route can answer with an error rather than an empty "no results" list.
+export async function searchJson(env: WikiEnv, key_words: string): Promise<SearchHit[]> {
   const start = Date.now();
   try {
     const hits = await runSearch(env, key_words);
@@ -270,6 +273,6 @@ export async function searchJson(env: Env, key_words: string): Promise<SearchHit
     const msg = error instanceof Error ? error.message : String(error);
     track(env, "search_web", key_words, Date.now() - start, 0, "error", msg);
     console.error("search error:", error);
-    return [];
+    throw error;
   }
 }

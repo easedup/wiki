@@ -15,7 +15,8 @@ export type Frontmatter = Record<string, string>;
 export type Heading = { depth: number; id: string; text: string };
 
 // Only pulls out flat `key: value` lines — good enough for the fields pages
-// actually use (title, source_url, published, updated). List-valued keys
+// actually use (title, description, source_url, published, updated,
+// review_by, owner). List-valued keys
 // have no colon on their `- item` lines, so they're skipped rather than
 // parsed.
 export function parseFrontmatter(raw: string): { frontmatter: Frontmatter; body: string } {
@@ -70,12 +71,14 @@ function slugify(text: string): string {
 // characters) so they pass through marked completely untouched.
 const INLINE_MATH = /\\\(([\s\S]+?)\\\)/g;
 
-function extractMath(body: string): { body: string; restore: (html: string) => string } {
+function extractMath(body: string): { body: string; restore: (html: string) => string; restoreText: (text: string) => string } {
   const nonce = Math.random().toString(36).slice(2);
   const rendered: string[] = [];
+  const sources: string[] = [];
   const placeholder = (i: number) => `KATEXMATH${nonce}${i}ENDMATH`;
   const strippedBody = body.replace(INLINE_MATH, (_match, source: string) => {
     const i = rendered.length;
+    sources.push(source.trim());
     try {
       // strict: false — source content uses plain Unicode (en dashes,
       // etc.) inside math rather than LaTeX-strict escapes; KaTeX's default
@@ -95,8 +98,15 @@ function extractMath(body: string): { body: string; restore: (html: string) => s
   return {
     body: strippedBody,
     restore: (html) => html.replace(placeholderPattern, (_match, i: string) => rendered[Number(i)]),
+    // For plain-text uses (the meta description): the LaTeX source, not markup.
+    restoreText: (text) => text.replace(placeholderPattern, (_match, i: string) => sources[Number(i)]),
   };
 }
+
+const CALLOUT_LABELS = { note: "Note", tip: "Tip", important: "Important", warning: "Warning", caution: "Caution" } as const;
+type CalloutKind = keyof typeof CALLOUT_LABELS;
+const CALLOUT_MARKER = /^(<p[^>]*>)\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*\n?/i;
+const EMPTY_FIRST_PARAGRAPH = /^<p[^>]*>\s*<\/p>\n?/;
 
 // Mirrors marked's own internal `cleanUrl` (not exported): percent-encodes
 // a raw markdown href/src, falling back to `null` on the rare malformed URI
@@ -128,8 +138,21 @@ const markdownRenderer: RendererObject = {
     const langClass = langToken ? ` language-${escapeHtml(langToken)}` : "";
     return `<pre class="${markdownClasses.pre}"><code class="${langClass.trim()}">${content}</code></pre>\n`;
   },
+  // A blockquote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`,
+  // `[!WARNING]` or `[!CAUTION]` (the GitHub "alert" syntax) renders as a
+  // callout. In raw markdown it stays a readable blockquote.
   blockquote(this, { tokens }: Tokens.Blockquote) {
-    return `<blockquote class="${markdownClasses.blockquote}">\n${this.parser.parse(tokens)}</blockquote>\n`;
+    const inner = this.parser.parse(tokens);
+    const marker = CALLOUT_MARKER.exec(inner);
+    if (!marker) return `<blockquote class="${markdownClasses.blockquote}">\n${inner}</blockquote>\n`;
+    const kind = marker[2].toLowerCase() as CalloutKind;
+    // Drop the marker, and the paragraph it leaves empty when it sat on a line of its own.
+    const rest = (marker[1] + inner.slice(marker[0].length)).replace(EMPTY_FIRST_PARAGRAPH, "");
+    const { box, label } = markdownClasses.callout[kind];
+    return (
+      `<div class="${markdownClasses.callout.base} ${box}" role="note" aria-label="${CALLOUT_LABELS[kind]}">\n` +
+      `<div class="${markdownClasses.callout.label} ${label}">${CALLOUT_LABELS[kind]}</div>\n${rest}</div>\n`
+    );
   },
   hr() {
     return `<hr class="${markdownClasses.hr}">\n`;
@@ -200,13 +223,23 @@ const markdownRenderer: RendererObject = {
 // Renders the markdown body and, alongside it, the flat list of headings
 // (in document order, with the ids actually attached to the HTML) that
 // render.ts's caller turns into the right-hand "on this page" panel.
-export function renderMarkdown(body: string): { html: string; headings: Heading[] } {
+export function renderMarkdown(body: string): { html: string; headings: Heading[]; description: string } {
   // Per-call id-collision counter — a fresh Marked instance per render also
   // keeps this out of any module-level state the Worker isolate might reuse
   // across requests.
   const seen = new Map<string, number>();
   const headings: Heading[] = [];
-  const { body: mathBody, restore } = extractMath(body);
+  const { body: mathBody, restore, restoreText } = extractMath(body);
+  // The first paragraph's plain text, for the page's meta description.
+  let firstParagraph = "";
+  const paragraph: RendererObject["paragraph"] = function (this, token: Tokens.Paragraph) {
+    const html = markdownRenderer.paragraph!.call(this, token) as string;
+    if (!firstParagraph) {
+      const text = unescapeHtml(restoreText(html.replace(/<[^>]+>/g, "")));
+      firstParagraph = text.replace(/^\s*\[!\w+\]/, "").replace(/\s+/g, " ").trim();
+    }
+    return html;
+  };
   const heading: RendererObject["heading"] = function (this, { tokens, depth }: Tokens.Heading) {
     const html = this.parser.parseInline(tokens);
     const explicit = HEADING_ID.exec(html);
@@ -238,20 +271,35 @@ export function renderMarkdown(body: string): { html: string; headings: Heading[
       `</h${depth}>\n`
     );
   };
-  const marked = new Marked({ renderer: { ...markdownRenderer, heading } });
+  const marked = new Marked({ renderer: { ...markdownRenderer, heading, paragraph } });
   const html = marked.parse(mathBody, { async: false }) as string;
-  return { html: restore(html), headings };
+  return { html: restore(html), headings, description: truncate(firstParagraph, 160) };
+}
+
+function truncate(text: string, max: number): string {
+  return text.length <= max ? text : text.slice(0, max).replace(/\s+\S*$/, "") + "…";
 }
 
 // Turns a resolved page's raw markdown + nav.yml into the final HTML
 // document. The three-panel `.layout` itself (side-nav, main, ToC) is built
 // as real JSX in src/app/ — see entry-server.tsx's renderApp, which this
 // hands off to once the markdown/frontmatter/nav parsing below is done.
-export async function renderPage(opts: { raw: string; prefix: string; site: Site; pathname: string; navYaml?: string; origin: string }): Promise<string> {
+// `notFound` renders the same shell around a "page not found" message.
+export async function renderPage(opts: {
+  raw: string;
+  prefix: string;
+  site: Site;
+  pathname: string;
+  navYaml?: string;
+  origin: string;
+  notFound?: boolean;
+}): Promise<string> {
   const { frontmatter, body } = parseFrontmatter(opts.raw);
   const nav: NavIndex = opts.navYaml ? parseNavIndex(opts.navYaml) : {};
-  const title = frontmatter.title || nav.title || opts.site.name;
-  const { html: bodyHtml, headings } = renderMarkdown(body);
+  const title = opts.notFound ? "Page not found" : frontmatter.title || nav.title || opts.site.name;
+  const { html: bodyHtml, headings, description: firstParagraph } = renderMarkdown(body);
+  const description =
+    frontmatter.description || firstParagraph || (opts.pathname === "/" ? nav.description : undefined) || `${title} — ${opts.site.name}`;
   const mdHref = opts.pathname === "/" ? "/index.md" : `${opts.pathname}.md`;
   // Absolute, not relative — ChatGPT/Claude need a URL they can actually
   // fetch from a fresh chat, not a path relative to a page they've never
@@ -277,5 +325,7 @@ export async function renderPage(opts: { raw: string; prefix: string; site: Site
     mdUrl,
     mcpName,
     mcpUrl,
+    description,
+    notFound: opts.notFound ?? false,
   });
 }

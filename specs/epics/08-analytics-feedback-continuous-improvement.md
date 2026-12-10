@@ -86,3 +86,22 @@
 - [ ] Support pulling recent errors for a space on demand.
 - [ ] Break out error volume distinctly within the recurring digest, rather than folding it into total counts.
 - [ ] Define an error-volume threshold that triggers a standalone alert outside the normal digest cadence.
+
+---
+
+## Story 8.6 — Measure usage without exposing readers
+
+**As a** Reader, **I want** the product's analytics and feedback collection to keep only what it needs, **so that** using the product, searching it, or leaving a comment doesn't expose me.
+
+**Priority:** Must — search queries and free-text comments routinely contain personal information, and many jurisdictions regulate how it's kept.
+**Acceptance criteria:**
+- Analytics events identify the interaction and the content, not the reader (no account, IP or device identifiers by default).
+- Free-text fields (search queries, feedback comments) are documented as potentially containing personal information, with a stated retention period.
+- An operator can turn off retention of free-text fields, or analytics entirely, without code changes.
+- Readers can find out what's collected.
+
+**Tasks:**
+- [ ] Exclude reader identifiers from analytics events by default.
+- [ ] Document which tracked fields may contain personal information, and for how long they're kept.
+- [ ] Provide a configuration switch to stop retaining free-text fields, or all analytics.
+- [ ] Publish a short, reader-facing statement of what's collected and why.

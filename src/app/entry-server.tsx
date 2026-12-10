@@ -33,6 +33,10 @@ export type PageLoaderData = {
   mdUrl: string;
   mcpName: string;
   mcpUrl: string;
+  /** Meta/Open Graph description: frontmatter `description`, else the first paragraph. */
+  description: string;
+  /** Render the "page not found" body inside the normal shell. */
+  notFound: boolean;
 };
 
 export async function renderApp(data: PageLoaderData): Promise<string> {

@@ -1,8 +1,5 @@
 node_modules/
 .wrangler/
-# Compiled by `npm run css:build` (tailwindcss) from src/style.input.css —
-# see package.json's dev/deploy scripts.
-/public/style.css
 .DS_Store
 .env
 .env*
@@ -10,4 +7,7 @@ node_modules/
 *.tsbuildinfo
 worker-configuration.d.ts
 .dev.vars*
+# Wiki content for this deployment; kept out of the generic codebase.
+/data/*
+!/data/README.md
 !.dev.vars.example

@@ -104,3 +104,22 @@
 **Tasks:**
 - [ ] Generate the sitemap live from the published content store, not from a hand-maintained list.
 - [ ] Include a last-modified date per entry.
+
+---
+
+## Story 1.7 — Link straight to a section of a page
+
+**As a** Reader, **I want** to copy a link that opens a page at one specific section, **so that** when I share or cite something, the person I send it to lands on the exact passage rather than the top of a long page.
+
+**Priority:** Should
+**Acceptance criteria:**
+- Every heading has an anchor that a link can target.
+- An author can give a heading an explicit, stable anchor, so links survive the heading's wording being edited.
+- A reader can find and copy a heading's link without reading the page source (e.g. a link icon revealed on hover and keyboard focus).
+- Arriving through a section link visibly indicates which section was targeted.
+
+**Tasks:**
+- [ ] Give every heading an anchor, generated from its text when the author hasn't set one, and unique within the page.
+- [ ] Support an author-set explicit anchor that takes precedence over the generated one.
+- [ ] Expose a per-heading permalink control, reachable by pointer and keyboard.
+- [ ] Mark the targeted section when a page is opened through a section link.
