@@ -3,7 +3,7 @@
 A markdown wiki that runs on Cloudflare Workers. Put markdown files in an R2
 bucket and one Worker serves them three ways:
 
-- **Web pages** for people: navigation, search, table of contents, maths, copy and share menus.
+- **Web pages** for people: navigation, breadcrumbs, previous/next links, search, table of contents, callouts, maths, copy and share menus.
 - **Raw markdown** for tools: add `.md` to any URL, or send `Accept: text/markdown`.
 - **An MCP server** for AI agents at `/mcp`, with `get_all`, `get` and `search` tools.
 
@@ -47,9 +47,26 @@ items:
         href: /guides/intro
 ```
 
-Page frontmatter is optional: `title`, `published`, `updated`, `source_url`.
-Headings can carry an explicit anchor: `## Setup {#setup}`. Inline maths
-between `\(` and `\)` renders with KaTeX.
+Page frontmatter is optional: `title`, `description`, `published`, `updated`,
+`source_url`, `review_by`, `owner`. Headings can carry an explicit anchor:
+`## Setup {#setup}`. Inline maths between `\(` and `\)` renders with KaTeX.
+A blockquote starting `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or
+`[!CAUTION]` renders as a callout. `index.yml` can also carry a one-sentence
+`description`, used by `/llms.txt`.
+
+If the folder has no `attribution.md`, `/attribution` is generated from the
+`attribution:` block in `index.yml`. A `theme.css` in the folder overrides the
+colours for that wiki alone (see Configuration).
+
+## Review due pages
+
+```
+pnpm run content:review -- path/to/my-wiki [--max-age 365] [--strict]
+```
+
+Lists pages whose `review_by` date has passed, or whose `updated` (else
+`published`) date is older than `--max-age` days, grouped by `owner`.
+`--strict` exits non-zero when anything is due, so it can run in CI.
 
 ## Deploy
 
@@ -64,12 +81,94 @@ between `\(` and `\)` renders with KaTeX.
    under `routes`.
 5. `npx wrangler login`, then `pnpm run deploy`.
 
-To run several wikis from one codebase, add a named environment per wiki
-under `env` in `wrangler.jsonc` and deploy each with
-`npx wrangler deploy --env <name>`.
+## Several wikis: `data/`
 
-No secrets are needed. If your Cloudflare login has more than one account,
+To run several wikis from one codebase, put each one in its own folder under
+[data/](data/README.md). Every folder with an `index.yml` is a dataset, and
+each dataset is uploaded to R2 under its folder name and deployed as its own
+Worker, `<folder>-wiki`:
+
+```
+data/
+  maths/       index.yml, pages...   ->  R2 wiki/maths/    ->  Worker maths-wiki
+  science/     index.yml, pages...   ->  R2 wiki/science/  ->  Worker science-wiki
+```
+
+```
+pnpm run wikis:list               # datasets and what each deploys as
+pnpm run wikis:deploy             # upload every dataset, then deploy its Worker
+pnpm run wikis:deploy -- maths    # just one (or several) by folder name
+pnpm run wikis:upload -- maths    # content only, no deploy
+pnpm run wikis:dev -- maths       # local server for one dataset
+```
+
+Uploads mirror the folder: a page deleted from a dataset is deleted from R2
+on the next upload. The Worker config for each dataset is generated from
+`wrangler.jsonc` (see `pnpm run wikis:deploy -- --dry-run`), so there are no
+per-wiki `env` blocks to maintain. Optional per-dataset settings (site name,
+logo, home link, AI Search instance, custom domain) go in
+`data/<folder>/wiki.yml`; see [data/README.md](data/README.md).
+
+No secrets are needed. Optionally, set `FEEDBACK_WEBHOOK_URL`
+(`npx wrangler secret put FEEDBACK_WEBHOOK_URL`) to post every submitted
+"Was this helpful?" rating and comment to a chat webhook (Slack, Google Chat or
+anything that accepts a JSON `text` field). If your Cloudflare login has more than one account,
 copy [.env.example](.env.example) to `.env` and set `CLOUDFLARE_ACCOUNT_ID`.
+
+## Use as a dependency
+
+To keep your content, branding and deploy settings in a repository of your
+own and take wiki upgrades as version bumps, depend on a release tag instead
+of forking:
+
+```
+pnpm add "git+ssh://git@github.com/easedup/wiki.git#v1.1.0"
+pnpm add -D wrangler
+```
+
+```
+your-project/
+  data/<slug>/          one wiki per folder, as in "Several wikis" above
+  public/               optional: logo.svg, favicon.svg, theme.css, ...
+  wrangler.jsonc        optional: bucket, AI Search binding, compatibility date
+  src/worker.ts         optional: your own entry point
+```
+
+Run `wiki list`, `wiki upload`, `wiki deploy`, `wiki dev <slug>` and
+`wiki review data/<slug>` from the project root (or from `package.json`
+scripts). They work exactly like the `wikis:*` scripts here, but read
+`data/`, `wrangler.jsonc`, `.env` and `public/` from your project. Static
+files are this package's `public/` with yours copied over the top, so a file
+of the same name replaces ours. Anything your `wrangler.jsonc` leaves out
+(entry point, the `*.md` rule, compatibility settings, bindings) comes from
+ours.
+
+Your own entry point, when you need one, is a few lines:
+
+```ts
+import { createWiki } from "wiki";
+
+export default createWiki<Env>({
+  // Optional: answer some requests yourself; return nothing to fall through.
+  before: (request) => (new URL(request.url).pathname === "/old" ? Response.redirect("/new", 301) : undefined),
+});
+```
+
+`createWiki`, `WikiOptions`, `WikiEnv` and `Site` are the public API.
+Everything else under `src/` is internal and can change in any release.
+
+### Versions
+
+Releases are git tags (`v1.1.0`) and follow [Semantic Versioning](https://semver.org/).
+A **major** version changes something a dependent project relies on:
+
+- the content format: `index.yml`, frontmatter, `wiki.yml`, file layout
+- binding and var names (`CONTENT`, `AI_SEARCH`, `CONTENT_PREFIX`, ...)
+- routes, MCP tool names or their input schemas, usage-log fields
+- the exported API above, or the `wiki` command's arguments
+
+A **minor** version adds to any of these; a **patch** fixes bugs. Each
+release is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Configuration
 
@@ -87,7 +186,13 @@ copy [.env.example](.env.example) to `.env` and set `CLOUDFLARE_ACCOUNT_ID`.
 
 **Colours:** edit [public/theme.css](public/theme.css) to override any
 `--color-*` token from [src/style.input.css](src/style.input.css). No rebuild
-is needed.
+is needed. When several wikis deploy from one codebase they share
+`public/theme.css`, so upload a `theme.css` with the wiki's content instead:
+it is served at `/content-theme.css` and loaded last.
+
+| Secret | What it does |
+|---|---|
+| `FEEDBACK_WEBHOOK_URL` | Optional. Receives each submitted feedback rating and comment |
 
 **Logo and favicon:** replace [public/logo.svg](public/logo.svg) and
 [public/favicon.svg](public/favicon.svg), or set `LOGO_URL`.
@@ -100,7 +205,10 @@ is needed.
 | `GET /<path>.md`, `GET /index.md` | The page's raw markdown |
 | `POST /mcp` | MCP server (Streamable HTTP): `get_all`, `get`, `search` |
 | `GET /LICENSE` | The content's `LICENSE` file, if present |
-| `GET /api/search?q=` | Search results as JSON (used by the search box) |
+| `GET /attribution` | The content's `attribution.md`, or a page generated from `index.yml` |
+| `GET /llms.txt` | A manifest of every page, built from `index.yml` |
+| `GET /content-theme.css` | The content's own `theme.css`, or an empty stylesheet |
+| `GET /api/search?q=` | Search results as JSON (used by the search box); 503 if search is down |
 | `POST /api/feedback`, `POST /api/track` | "Was this helpful?" widget and outbound-link clicks |
 | `GET /robots.txt`, `/sitemap.xml` | Crawler metadata; the sitemap is built live from R2 |
 | `GET /.well-known/mcp/server-card.json`, `/.well-known/api-catalog`, `/.well-known/ai-catalog.json` | Agent discovery metadata for the MCP server |
@@ -129,9 +237,19 @@ for example:
 With `observability.enabled` (on by default) these go to
 [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/),
 where you can filter and group them in the Cloudflare dashboard. `tool` is one
-of `get_all`, `get`, `search`, `search_web`, `markdown_view`, `page_copy`,
-`chatgpt_click`, `claude_click`, `feedback_rating` or `feedback`. Feedback
-comments are logged as a separate `{ "event": "feedback", ... }` line.
+of `get_all`, `get`, `search`, `search_web`, `page_view`, `not_found`,
+`markdown_view`, `page_copy`, `chatgpt_click`, `claude_click`,
+`feedback_rating` or `feedback`. Feedback comments are logged as a separate
+`{ "event": "feedback", ... }` line.
+
+Useful queries in the Workers Logs query builder, filtered on `event = usage`
+(add `prefix = <wiki>` for one wiki):
+
+- Most read pages: `tool = page_view`, group by `target`.
+- Searches that found nothing: `tool` in `search`, `search_web` and
+  `result_size = 0`, group by `target`.
+- Broken links: `tool = not_found`, group by `target`.
+- Errors: `status = error`, group by `tool` and `error`.
 
 Search terms and feedback comments are logged as typed, so they may contain
 personal information. Turn off `observability` if you don't want them kept.

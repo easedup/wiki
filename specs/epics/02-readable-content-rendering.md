@@ -36,6 +36,7 @@
 - [ ] Identify whether the content domain needs any specialised notation rendering at all before scoping this further.
 - [ ] Render specialised notation as typeset output where it's needed.
 - [ ] Fall back to showing the original source, unrendered, for anything that can't be parsed — never break page rendering.
+- [ ] Choose notation delimiters that can't collide with ordinary content syntax used in the same corpus (e.g. bracketed asides), so plain prose is never misread as notation.
 
 ---
 

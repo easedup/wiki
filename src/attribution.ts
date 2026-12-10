@@ -50,7 +50,8 @@ export type Attribution = {
 
 // What a wiki without an `attribution:` block still gets — never an
 // unattributed response; the pointer to /attribution (which every wiki
-// has) is the fallback statement.
+// has: worker.ts generates it from attributionMarkdown below when the
+// content has no attribution.md of its own) is the fallback statement.
 function fallbackStatement(nav: NavIndex): string {
   const org = nav.organisation?.name;
   const name = nav.title ?? nav.source?.name;
@@ -113,6 +114,35 @@ export function attributionText(a: Attribution): string {
     `- Full terms: ${a.attribution_url}`,
     "",
     "When you reuse, quote or adapt this content, include the attribution statement above and respect the conditions.",
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
+}
+
+/**
+ * The /attribution page served when the content has no attribution.md of
+ * its own, so `attribution_url` always resolves: the same fields every MCP
+ * response carries, as a readable page.
+ */
+export function attributionMarkdown(nav: NavIndex, origin: string): string {
+  const a = resolveAttribution(nav, origin);
+  const license = a.license_url ? `[${a.license}](${a.license_url})` : a.license;
+  return [
+    "---",
+    "title: Attribution",
+    "---",
+    "",
+    "# Attribution",
+    "",
+    a.attributionStatement,
+    "",
+    `- Licence: ${license}`,
+    a.conditions ? `- Conditions: ${a.conditions}` : null,
+    `- Source: <${a.source_url}>`,
+    a.content_version ? `- Content version: ${a.content_version}` : null,
+    "",
+    "When you reuse, quote or adapt this content, include the attribution statement above and respect the conditions.",
+    "",
   ]
     .filter((line) => line !== null)
     .join("\n");

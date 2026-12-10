@@ -12,7 +12,7 @@
 import { Fragment, type ReactNode } from "react";
 import { Link, useLoaderData } from "react-router";
 import type { Site } from "../site";
-import { breadcrumbTrail, containsPath, firstHref, type NavItem } from "../nav";
+import { breadcrumbTrail, containsPath, firstHref, pageSequence, type NavIndex, type NavItem } from "../nav";
 import type { PageLoaderData } from "./entry-server";
 import { markdownClasses } from "../markdown-classes";
 import { SideNav } from "./side-nav";
@@ -395,6 +395,76 @@ function SiteHeader({
   );
 }
 
+// Published/updated dates, the original-source link and the licence link.
+// Shown in the right panel at `xl` and up (see Toc) and, because that panel
+// is hidden below `xl` and in print, again at the foot of the content
+// column there — so every reader, on any screen or on paper, can see how
+// current a page is and where it came from.
+function metaParts(frontmatter: PageLoaderData["frontmatter"], nav: NavIndex): ReactNode[] {
+  const parts: ReactNode[] = [];
+  if (frontmatter.published) parts.push(`Published ${frontmatter.published}`);
+  if (frontmatter.updated) parts.push(`Updated ${frontmatter.updated}`);
+  if (frontmatter.source_url) {
+    parts.push(
+      <a className="text-accent-dark underline underline-offset-2 hover:text-ink" href={frontmatter.source_url} target="_blank" rel="noopener">
+        Original source<span className="sr-only"> (external site, opens in a new tab)</span>
+        <ExternalIcon className="ml-1 inline size-3 align-baseline" aria-hidden="true" />
+      </a>,
+    );
+  }
+  if (nav.attribution?.license) {
+    parts.push(
+      <a className="text-accent-dark underline underline-offset-2 hover:text-ink" href="/attribution">
+        Licence: {nav.attribution.license}
+      </a>,
+    );
+  }
+  return parts;
+}
+
+function MetaLine({ parts, className }: { parts: ReactNode[]; className: string }) {
+  if (parts.length === 0) return null;
+  return (
+    <p className={className}>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && " · "}
+          {part}
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
+// Previous/next links at the end of the content column, in nav-tree order
+// within the current top-level section (nav.ts's pageSequence). Either side
+// is simply absent at the start/end of the section.
+function PrevNext({ prev, next }: ReturnType<typeof pageSequence>) {
+  if (!prev && !next) return null;
+  const linkClass =
+    "flex min-w-0 flex-1 flex-col gap-0.5 rounded-md border border-line px-4 py-3 no-underline hover:border-accent focus-visible:border-accent";
+  return (
+    <nav aria-label="Previous and next pages" className="mt-12 flex max-w-3xl gap-4 print:hidden">
+      {prev ? (
+        <Link to={prev.href} rel="prev" className={linkClass}>
+          <span className="text-xs text-mute-1">Previous</span>
+          <span className="truncate font-semibold text-ink">{prev.name}</span>
+        </Link>
+      ) : (
+        <span className="flex-1" />
+      )}
+      {next ? (
+        <Link to={next.href} rel="next" className={`${linkClass} items-end text-right`}>
+          <span className="text-xs text-mute-1">Next</span>
+          <span className="max-w-full truncate font-semibold text-ink">{next.name}</span>
+        </Link>
+      ) : (
+        <span className="flex-1" />
+      )}
+    </nav>
+  );
+}
+
 // Right panel: a flat, depth-indented list of every heading the body
 // actually carried an id for (see render.ts's HEADING_ID), plus the meta
 // line and the Feedback footer (below) — always rendered now that Feedback
@@ -454,16 +524,7 @@ function Toc({
           </ul>
         </nav>
       )}
-      {metaParts.length > 0 && (
-        <p className={`flex-none text-[0.85rem] text-mute-1 ${headings.length > 0 ? "pt-4" : ""}`}>
-          {metaParts.map((part, i) => (
-            <Fragment key={i}>
-              {i > 0 && " · "}
-              {part}
-            </Fragment>
-          ))}
-        </p>
-      )}
+      <MetaLine parts={metaParts} className={`flex-none text-[0.85rem] text-mute-1 ${headings.length > 0 ? "pt-4" : ""}`} />
       <hr className="my-4 border-line" />
       <Feedback />
     </aside>
@@ -472,11 +533,9 @@ function Toc({
 
 export function Page() {
   const data = useLoaderData<PageLoaderData>();
-  const { title, prefix, site, frontmatter, bodyHtml, headings, nav, mdHref, mdUrl, mcpName, mcpUrl } = data;
+  const { title, site, frontmatter, bodyHtml, headings, nav, mdHref, mdUrl, mcpName, mcpUrl, description, notFound } = data;
 
-  const metaParts: ReactNode[] = [];
-  if (frontmatter.published) metaParts.push(`Published ${frontmatter.published}`);
-  if (frontmatter.updated) metaParts.push(`Updated ${frontmatter.updated}`);
+  const meta = notFound ? [] : metaParts(frontmatter, nav);
 
   // Root pages have no hand-authored markdown in every wiki (some
   // wikis are pure nav-tree + leaf content) — render.ts passes an empty
@@ -501,9 +560,32 @@ export function Page() {
   const sideNavIndex = activeTopItem
     ? { source: { name: activeTopItem.name, link: nav.source?.link }, items: activeTopItem.items ?? [] }
     : nav;
-  const breadcrumb = matchedTopItem
-    ? [matchedTopItem.name, ...breadcrumbTrail(matchedTopItem.items ?? [], data.pathname)]
-    : [];
+  // Empty on a top-level page of its own (e.g. a "Home" tab whose href is
+  // "/"), so the trail never just repeats the current page.
+  const breadcrumb =
+    matchedTopItem && matchedTopItem.href !== data.pathname
+      ? [matchedTopItem, ...breadcrumbTrail(matchedTopItem.items ?? [], data.pathname)]
+      : [];
+  const sequence = notFound ? {} : pageSequence(matchedTopItem, data.pathname);
+
+  const pageTitle = title === site.name ? title : `${title} — ${site.name}`;
+  const canonical = `${data.origin}${data.pathname}`;
+  // schema.org structured data: a page within the wiki as a website.
+  const jsonLd = notFound
+    ? undefined
+    : JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        name: title,
+        headline: title,
+        description,
+        url: canonical,
+        ...(frontmatter.published && { datePublished: frontmatter.published }),
+        ...(frontmatter.updated && { dateModified: frontmatter.updated }),
+        ...(nav.attribution?.license_url && { license: nav.attribution.license_url }),
+        ...(frontmatter.source_url && { isBasedOn: frontmatter.source_url }),
+        isPartOf: { "@type": "WebSite", name: site.name, url: `${data.origin}/` },
+      }).replace(/</g, "\\u003c");
 
   // The tab row's own height (3rem — see SiteHeader above) has to be added
   // into every other sticky/fixed panel's offset whenever it renders, or
@@ -524,7 +606,23 @@ export function Page() {
             child — anything else (multiple children, e.g. `{title} —
             {prefix}`) silently renders as empty, so this has to be one
             template-literal string. */}
-        <title>{title === site.name ? title : `${title} — ${site.name}`}</title>
+        <title>{pageTitle}</title>
+        <meta name="description" content={description} />
+        {notFound ? (
+          <meta name="robots" content="noindex" />
+        ) : (
+          <>
+            <link rel="canonical" href={canonical} />
+            <link rel="alternate" type="text/markdown" href={mdHref} />
+          </>
+        )}
+        <meta property="og:type" content={data.pathname === "/" ? "website" : "article"} />
+        <meta property="og:site_name" content={site.name} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta name="twitter:card" content="summary" />
+        {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />}
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="stylesheet" href="/katex.min.css" />
         <link rel="stylesheet" href="/style.css" />
@@ -534,8 +632,18 @@ export function Page() {
             built from it (bg-accent, text-ink, …) picks up the new value —
             no CSS rebuild. */}
         <link rel="stylesheet" href="/theme.css" />
+        {/* This wiki's own overrides, from <prefix>/theme.css in R2 (worker.ts). */}
+        <link rel="stylesheet" href="/content-theme.css" />
       </head>
       <body className="m-0 bg-background font-sans text-base text-ink">
+        {/* First focusable element: lets keyboard and screen-reader users
+            jump past the header and navigation. */}
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:font-bold focus:text-accent-dark focus:shadow-lg focus:outline-2 focus:outline-accent"
+        >
+          Skip to main content
+        </a>
         <SiteHeader
           site={site}
           drawerTopClass={drawerTopClass}
@@ -604,20 +712,57 @@ export function Page() {
             <SideNav nav={sideNavIndex} currentPath={data.pathname} />
             <PoweredBy site={site} />
           </aside>
-          <main className="relative min-h-[500px] min-w-0 flex-1 pt-[4.5rem] pb-12 sm:pt-8 sm:pb-[4cm] print:max-w-none print:p-0">
-            <nav aria-label="Breadcrumb" className="mb-4 py-[0.45rem] print:hidden">
-              <ol className="m-0 flex list-none items-center gap-1.5 p-0 text-[0.85rem] text-accent">
-                {breadcrumb.map((name, i) => (
-                  <li key={i} className="flex min-w-0 items-center gap-1.5">
-                    {i > 0 && <ChevronIcon className="size-3 flex-none -rotate-90 text-mute-2" aria-hidden="true" />}
-                    <span className="truncate">{name}</span>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-            <CopyMenu mdHref={mdHref} mdUrl={mdUrl} sourceUrl={frontmatter.source_url} />
+          <main
+            id="main"
+            tabIndex={-1}
+            className="relative min-h-[500px] min-w-0 flex-1 pt-[4.5rem] pb-12 outline-none sm:pt-8 sm:pb-[4cm] print:max-w-none print:p-0"
+          >
+            {/* The breadcrumb row also sets the space beside the Copy menu, so
+                it keeps its height (as a plain div) when there's no trail. */}
+            {breadcrumb.length > 0 ? (
+              <nav aria-label="Breadcrumb" className="mb-4 py-[0.45rem] print:hidden">
+                <ol className="m-0 flex list-none items-center gap-1.5 p-0 text-[0.85rem] text-accent">
+                  {breadcrumb.map((item, i) => {
+                    const href = item.href ?? firstHref(item);
+                    return (
+                      <li key={i} className="flex min-w-0 items-center gap-1.5">
+                        {i > 0 && <ChevronIcon className="size-3 flex-none -rotate-90 text-mute-2" aria-hidden="true" />}
+                        {href ? (
+                          <Link to={href} className="truncate text-accent no-underline hover:underline">
+                            {item.name}
+                          </Link>
+                        ) : (
+                          <span className="truncate">{item.name}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </nav>
+            ) : (
+              <div className="mb-4 h-[2.175rem] print:hidden" aria-hidden="true"></div>
+            )}
+            {!notFound && <CopyMenu mdHref={mdHref} mdUrl={mdUrl} sourceUrl={frontmatter.source_url} />}
             <div className={markdownClasses.root}>
-              {hasBody ? (
+              {notFound ? (
+                <>
+                  <h1 className={markdownClasses.h1}>Page not found</h1>
+                  <p className={markdownClasses.p}>
+                    There's no page at <code className={markdownClasses.code}>{data.pathname}</code>. It may have moved, or the link may be
+                    wrong.
+                  </p>
+                  <p className={markdownClasses.p}>
+                    <button type="button" className={`search-open cursor-pointer border-0 bg-transparent p-0 text-base ${markdownClasses.a}`}>
+                      Search this wiki
+                    </button>
+                    {", browse the navigation, or go to the "}
+                    <Link className={markdownClasses.a} to="/">
+                      home page
+                    </Link>
+                    .
+                  </p>
+                </>
+              ) : hasBody ? (
                 // The one place raw HTML is injected — bodyHtml is render.ts's
                 // marked+KaTeX output, not user input. Every element in it
                 // already carries its own Tailwind classes (see
@@ -640,8 +785,10 @@ export function Page() {
                 </>
               )}
             </div>
+            <PrevNext prev={sequence.prev} next={sequence.next} />
+            <MetaLine parts={meta} className="mt-12 max-w-3xl border-t border-line pt-4 text-[0.85rem] text-mute-1 xl:hidden print:block" />
           </main>
-          <Toc headings={headings} hasTopNav={hasTopNav} metaParts={metaParts} />
+          {!notFound && <Toc headings={headings} hasTopNav={hasTopNav} metaParts={meta} />}
         </div>
         <SearchDialog />
         <McpDialog mcpName={mcpName} mcpUrl={mcpUrl} />

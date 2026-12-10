@@ -56,6 +56,18 @@ export const markdownClasses = {
 
   blockquote: `my-4 ${proseWidth} border-l-2 border-accent pl-4 text-mute-1 not-italic [&>p]:my-2`,
 
+  // Callouts (`> [!NOTE]` etc., see render.ts's blockquote renderer). Each
+  // variant is a full literal so Tailwind's scanner finds it.
+  callout: {
+    base: `my-4 ${proseWidth} rounded-md border-l-4 px-4 py-3 [&>p]:my-2 [&>p:last-child]:mb-0`,
+    label: "text-[0.85rem] font-bold uppercase tracking-wide",
+    note: { box: "border-accent bg-accent/5", label: "text-accent" },
+    tip: { box: "border-tip bg-tip/5", label: "text-tip" },
+    important: { box: "border-important bg-important/5", label: "text-important" },
+    warning: { box: "border-warning bg-warning/5", label: "text-warning" },
+    caution: { box: "border-caution bg-caution/5", label: "text-caution" },
+  },
+
   hr: "my-8 border-t border-line",
 
   code: "rounded bg-paper-2 px-1.5 py-0.5 font-mono text-[0.85em] font-normal text-ink",
