@@ -1,3 +1,5 @@
+/** @jsxRuntime automatic */
+/** @jsxImportSource react */
 // Centralized icon management: every icon used anywhere in this app is
 // exported from here — never hand-roll a new inline <svg> in a page or
 // component. Sourced in this priority order (first match wins per icon):

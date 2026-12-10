@@ -6,7 +6,7 @@ A markdown wiki on Cloudflare Workers: content in R2 under a `<CONTENT_PREFIX>/`
 - `src/handler.ts` — `handleRequest`. Routes `/mcp`, well-known files, `/api/*`, `/LICENSE`; everything else is an R2 key (`toKey`) rendered as HTML or returned as markdown (`.md` suffix or `Accept: text/markdown`).
 - `src/mcp.ts` / `src/mcp-tools.ts` — stateless MCP server built per request (`createMcpHandler`), and the tool logic. `track()` logs usage events as structured `console.log` objects for Workers Logs.
 - `src/render.ts` — frontmatter, `marked` renderer (explicit `{#id}` heading anchors, KaTeX for `\(...\)` only — never treat `\[...\]` as maths). Hands off to `src/app/entry-server.tsx`.
-- `src/app/` — page shell as React Router JSX, rendered server-only (no hydration). Interactivity lives in `public/*.js`, which bind to the ids and classes rendered here.
+- `src/app/` — page shell as React Router JSX, rendered server-only (no hydration). Every `.tsx` file starts with `/** @jsxRuntime automatic */` and `/** @jsxImportSource react */`: dependents bundle wiki from `node_modules`, where esbuild ignores our tsconfig.json. Interactivity lives in `public/*.js`, which bind to the ids and classes rendered here.
 - `src/markdown-classes.ts` — every Tailwind class on the markdown body. Theme tokens are in `src/style.input.css`; `public/theme.css` overrides them at runtime.
 - `src/nav.ts` — parses `index.yml` (title, source, attribution, items). `src/attribution.ts` — attribution on every MCP result under `_meta["wiki/attribution"]`.
 - `src/site.ts` — site name, logo and home link from `wrangler.jsonc` vars. Internal code takes `WikiEnv`, never the generated `Env`, so dependents' own `Env` fits.

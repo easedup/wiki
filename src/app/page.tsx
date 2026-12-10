@@ -1,3 +1,5 @@
+/** @jsxRuntime automatic */
+/** @jsxImportSource react */
 // The route's page component — same three-panel `.layout` render.ts used to
 // build as one big template-literal string (side-nav, main, ToC), now real
 // JSX consumed via useLoaderData(). No hydration happens anywhere in this
