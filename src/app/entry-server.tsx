@@ -1,3 +1,5 @@
+/** @jsxRuntime automatic */
+/** @jsxImportSource react */
 // Turns one resolved page's data into a full HTML document string, via
 // React Router's framework-agnostic static-rendering API (the same one its
 // own "manual usage"/custom-backend SSR guide documents) rather than its

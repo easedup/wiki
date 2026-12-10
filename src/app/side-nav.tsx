@@ -1,3 +1,5 @@
+/** @jsxRuntime automatic */
+/** @jsxImportSource react */
 // The left panel's primary navigation, rendered as real JSX instead of
 // nav.ts's old renderNav/renderItem HTML-string builders (those are gone —
 // this is the only consumer of nav.ts's parsed NavIndex tree for HTML; the

@@ -4,6 +4,15 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Pages failed with "React is not defined" when wiki was installed as a
+  dependency: esbuild ignores `tsconfig.json` inside `node_modules`, so the
+  JSX settings now sit in each `.tsx` file as `@jsxRuntime` and
+  `@jsxImportSource` comments.
+
 ## [1.1.0]
 
 ### Added
