@@ -1,0 +1,30 @@
+version = 1
+SPDX-PackageName = "wiki"
+SPDX-PackageDownloadLocation = "https://github.com/easedup/wiki"
+
+# Code, config and everything else: Apache-2.0.
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 EasedUP"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Product spec and example content: CC BY 4.0.
+[[annotations]]
+path = ["specs/**", "example/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 EasedUP"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Bundled third-party assets keep their own licences (see NOTICE).
+[[annotations]]
+path = ["public/fonts/KaTeX_*", "public/katex.min.css"]
+precedence = "override"
+SPDX-FileCopyrightText = "Khan Academy and other contributors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "public/fonts/public-sans.woff2"
+precedence = "override"
+SPDX-FileCopyrightText = "USWDS Public Sans contributors"
+SPDX-License-Identifier = "OFL-1.1"

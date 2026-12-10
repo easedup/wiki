@@ -1,0 +1,16 @@
+wiki
+Copyright 2026 EasedUP
+
+Code is licensed under the Apache License, Version 2.0 (see LICENSE).
+The product spec (specs/) and example content (example/) are licensed
+under CC BY 4.0 (see LICENSES/CC-BY-4.0.txt).
+
+This product bundles third-party assets under their own licences:
+
+- KaTeX CSS and fonts (public/katex.min.css, public/fonts/KaTeX_*):
+  MIT License, Copyright (c) 2013-2020 Khan Academy and other contributors.
+  https://github.com/KaTeX/KaTeX
+- Public Sans (public/fonts/public-sans.woff2): SIL Open Font License 1.1.
+  https://github.com/uswds/public-sans
+
+Licence texts are in LICENSES/.

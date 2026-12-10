@@ -1,0 +1,29 @@
+# The wiki's navigation tree and metadata. `items` nodes have a `name`, an
+# optional `href` (a page path, without .md) and optional nested `items`.
+title: Example Wiki
+# Optional: who owns the content, and where it originally comes from.
+organisation:
+  name: Example Organisation
+  link: https://example.com/
+source:
+  name: Example source
+  link: https://example.com/wiki
+# Licence and attribution added to every MCP tool response (src/attribution.ts).
+attribution:
+  license: CC-BY-4.0
+  license_url: https://creativecommons.org/licenses/by/4.0/
+  statement: "© Example Organisation. Licensed under CC BY 4.0."
+  conditions: "Credit Example Organisation when you reuse this content."
+  source_url: https://example.com/wiki
+  version: "1.0"
+items:
+  - name: Home
+    href: /
+  - name: Guides
+    items:
+      - name: Getting started
+        href: /guides/getting-started
+      - name: Writing pages
+        href: /guides/writing-pages
+  - name: Attribution
+    href: /attribution

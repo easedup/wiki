@@ -1,0 +1,37 @@
+/**
+ * One Worker serves one wiki: the markdown under a `<CONTENT_PREFIX>/` prefix
+ * in an R2 bucket, as HTML pages, raw markdown and an MCP server.
+ *
+ * To serve several wikis from one codebase, add a named environment per wiki
+ * under "env" and deploy each with `wrangler deploy --env <name>`.
+ * Wrangler does not inherit bindings (vars, r2_buckets, ai_search, assets)
+ * into named environments, so repeat them in full in each block.
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wiki",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./src/worker.ts",
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  // Workers Logs, where usage events (`event: "usage"`) are written.
+  "observability": { "enabled": true },
+  // Static files under public/ are served directly and never reach the Worker.
+  "assets": { "directory": "./public" },
+  "vars": {
+    // The R2 prefix this deployment serves: <CONTENT_PREFIX>/index.yml, etc.
+    "CONTENT_PREFIX": "example",
+    // Shown in the header, page titles and the MCP server name.
+    "SITE_NAME": "Example Wiki",
+    // Optional. Header logo URL; empty uses /logo.svg.
+    "LOGO_URL": "",
+    // Optional. Adds a "Home" link to the sidebar footer.
+    "HOME_URL": ""
+  },
+  "r2_buckets": [{ "binding": "CONTENT", "bucket_name": "wiki" }],
+  // Cloudflare AI Search instance indexing the bucket above. Only used by
+  // the search box and the MCP `search` tool; everything else works without it.
+  "ai_search": [{ "binding": "AI_SEARCH", "instance_name": "wiki", "remote": true }]
+  // To serve on your own domain:
+  // "routes": [{ "pattern": "docs.example.com", "custom_domain": true }]
+}

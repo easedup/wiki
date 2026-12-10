@@ -1,0 +1,119 @@
+/* Tailwind source — compiled to public/style.css by `pnpm run css:build`
+   (see package.json). No JS config file: theme tokens live in the @theme
+   block below. `@source`
+   points Tailwind's class scanner at the vanilla-JS files that inject
+   markup at runtime (search.js's result list) so classes used only there
+   still get generated — everything else it finds on its own under src/. */
+@import "tailwindcss";
+
+@source "../public/*.js";
+
+@theme {
+  /* Default palette, matched to the Australian Government
+     Agriculture design system's light colour tokens
+     (design-system.agriculture.gov.au/foundations/tokens/colour): ink/paper/
+     line/mute map to that system's text/shade/bodyAlt/borderMuted/muted/
+     border tokens, and accent/accent-dark map to its `action` colour (#00558b,
+     the same value it uses for `selected`) plus a derived ~20%-darker shade
+     for the higher-emphasis state (active tab border, content links).
+     Tailwind v4 emits every one of these as a real custom property on
+     `:root, :host` (see public/style.css's build output), so a wiki can
+     override any of them at request time, no rebuild needed, by shipping
+     public/theme.css: a plain `:root { --color-accent: ... }` rule
+     loaded right after this stylesheet in page.tsx's <head>. Later source
+     order wins the cascade, and every utility built from the token
+     (bg-accent, text-ink, border-line, …) picks up the new value. */
+  --color-background: #fff;
+  --color-ink: #313131;
+  --color-paper: #f5f5f5;
+  --color-paper-2: #ebebeb;
+  --color-line: #d3d3d3;
+  --color-mute-1: #626262;
+  --color-mute-2: #808080;
+  --color-accent: #00558b;
+  --color-accent-dark: #00446f;
+
+  --font-sans: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Fira Code", Consolas, monospace;
+
+  /* Height of `.site-header` — panels sit flush below the sticky header
+     using this same token (`top-header`, `h-header`, etc.) instead of a
+     value kept in sync by hand in two places. */
+  --spacing-header: 4.25rem;
+}
+
+@layer base {
+  @font-face {
+    font-family: "Public Sans";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("/fonts/public-sans.woff2") format("woff2");
+  }
+
+  html {
+    font-size: 100%;
+  }
+
+  body {
+    @apply bg-background text-ink font-sans text-base leading-normal;
+  }
+
+  a {
+    @apply text-accent-dark;
+  }
+
+  a:hover {
+    @apply text-ink;
+  }
+
+  /* Transparent scrollbar track everywhere (page, side-nav, code blocks,
+     tables) so only the thumb shows, never a filled gutter/track. */
+  * {
+    scrollbar-color: var(--color-mute-2) transparent;
+    scrollbar-width: thin;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--color-mute-2);
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-mute-1);
+  }
+
+  /* Aside scrollbars (side-nav, ToC) stay invisible until the panel is
+     hovered, rather than sitting filled-in at rest like the rest of the
+     page. */
+  aside,
+  aside * {
+    scrollbar-color: transparent transparent;
+  }
+
+  aside:hover,
+  aside:hover * {
+    scrollbar-color: var(--color-mute-2) transparent;
+  }
+
+  aside::-webkit-scrollbar-thumb,
+  aside *::-webkit-scrollbar-thumb {
+    background-color: transparent;
+  }
+
+  aside:hover::-webkit-scrollbar-thumb,
+  aside:hover *::-webkit-scrollbar-thumb {
+    background-color: var(--color-mute-2);
+  }
+}

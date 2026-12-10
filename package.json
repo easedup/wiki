@@ -1,0 +1,48 @@
+{
+  "name": "wiki",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@10.29.3",
+  "scripts": {
+    "dev": "npm run css:build && wrangler dev",
+    "cf-typegen": "wrangler types",
+    "postinstall": "npm run cf-typegen",
+    "typecheck": "npm run cf-typegen && tsc -b",
+    "css:build": "tailwindcss -i ./src/style.input.css -o ./public/style.css",
+    "css:watch": "tailwindcss -i ./src/style.input.css -o ./public/style.css --watch",
+    "deploy": "npm run css:build && wrangler deploy",
+    "content:upload": "node scripts/upload-content.mjs",
+    "content:upload:local": "node scripts/upload-content.mjs --local"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.0.0",
+    "@tabler/icons-react": "^3.46.0",
+    "agents": "^0.21.0",
+    "katex": "^0.18.5",
+    "lucide-react": "^0.544.0",
+    "marked": "^15.0.12",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-router": "^8.3.1",
+    "simple-icons": "^16.29.0",
+    "yaml": "^2.9.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260819.1",
+    "@tailwindcss/cli": "^4.3.3",
+    "@types/node": "^26.2.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.8.3",
+    "wrangler": "^4.124.0"
+  },
+  "version": "1.0.0",
+  "description": "A markdown wiki on Cloudflare Workers, served as web pages, raw markdown and an MCP server for AI agents.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/easedup/wiki.git"
+  }
+}

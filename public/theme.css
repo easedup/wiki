@@ -1,0 +1,6 @@
+/* Colour overrides, loaded right after /style.css. Uncomment and change any
+   token to restyle the site without rebuilding the CSS. Defaults live in the
+   @theme block of src/style.input.css. */
+:root {
+  /* --color-accent: #2563eb; */
+}
