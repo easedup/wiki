@@ -122,7 +122,7 @@ own and take wiki upgrades as version bumps, depend on a release tag instead
 of forking:
 
 ```
-pnpm add "git+ssh://git@github.com/easedup/wiki.git#v1.1.0"
+pnpm add "github:easedup/wiki#v1.1.1"
 pnpm add -D wrangler
 ```
 
@@ -159,7 +159,7 @@ Everything else under `src/` is internal and can change in any release.
 
 ### Versions
 
-Releases are git tags (`v1.1.0`) and follow [Semantic Versioning](https://semver.org/).
+Releases are git tags (`v1.1.1`) and follow [Semantic Versioning](https://semver.org/).
 A **major** version changes something a dependent project relies on:
 
 - the content format: `index.yml`, frontmatter, `wiki.yml`, file layout
@@ -274,4 +274,5 @@ Code: [Apache License 2.0](LICENSE). The spec and example content:
 [CC BY 4.0](LICENSES/CC-BY-4.0.txt). Bundled fonts and KaTeX keep their own
 licences; see [NOTICE](NOTICE).
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and
+[CHANGELOG.md](CHANGELOG.md).

@@ -4,7 +4,9 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.1.1]
+## [Unreleased]
+
+## [1.1.1] - 2026-12-11
 
 ### Fixed
 
@@ -13,7 +15,7 @@ All notable changes to this project are listed here. The format follows
   JSX settings now sit in each `.tsx` file as `@jsxRuntime` and
   `@jsxImportSource` comments.
 
-## [1.1.0]
+## [1.1.0] - 2026-12-11
 
 ### Added
 
@@ -61,3 +63,8 @@ First release.
 - Usage events written to Workers Logs.
 - Example content (`example/`) and an upload script.
 - Product spec for wiki and documentation products (`specs/`).
+
+[Unreleased]: https://github.com/easedup/wiki/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/easedup/wiki/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/easedup/wiki/releases/tag/v1.1.0
+[1.0.0]: https://github.com/easedup/wiki/commit/bae55a3

@@ -5,8 +5,11 @@ Thanks for your interest in wiki.
 Bug reports and suggestions are welcome as GitHub issues. We are not accepting
 pull requests yet.
 
-Please report security problems privately, using GitHub's
-"Report a vulnerability" button on the Security tab, not in a public issue.
+Please report security problems privately, as described in
+[SECURITY.md](SECURITY.md), not in a public issue.
+
+Everyone taking part is expected to follow the
+[Code of Conduct](https://github.com/easedup/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Before opening an issue
 
