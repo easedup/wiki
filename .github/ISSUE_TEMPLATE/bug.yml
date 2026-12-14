@@ -1,0 +1,52 @@
+name: Bug report
+description: Something in wiki doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check whether the problem also happens with the example content
+        (`pnpm run content:upload:local && pnpm run dev`). Never include account IDs,
+        API tokens or other secrets.
+  - type: input
+    id: version
+    attributes:
+      label: wiki version
+      description: The release tag you're on, or the commit if you run from main.
+      placeholder: v1.1.1
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - Web pages
+        - Raw markdown (.md or Accept: text/markdown)
+        - MCP server (/mcp)
+        - Search
+        - The wiki command or pnpm scripts (upload, deploy, review)
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: The URL, MCP call or command, and the content that triggers it if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: setup
+    attributes:
+      label: How do you run wiki?
+      options:
+        - From a clone of this repository
+        - As a dependency (createWiki / wiki command)
+        - Locally only (wrangler dev)
