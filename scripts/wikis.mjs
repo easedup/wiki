@@ -29,7 +29,9 @@
 //
 //   worker: my-wiki            # Worker name             (default "<slug>-wiki")
 //   site_name: My Wiki         # header and MCP name     (default index.yml title)
-//   logo_url: https://...      # header logo             (default /logo.svg)
+//   logo_url: https://...      # header logo             (default: the folder's
+//                              #   logo.svg/png/webp/jpg, uploaded to R2 and served
+//                              #   at /content-logo.<ext>; else /logo.svg)
 //   home_url: https://...      # sidebar "Home" link     (default none)
 //   search: my-search          # AI Search instance      (default "<slug>-wiki")
 //   routes: [docs.example.com] # custom domains          (default workers.dev only)
@@ -146,13 +148,20 @@ function findDatasets() {
       dir,
       worker: settings.worker ?? `${name}-wiki`,
       siteName: settings.site_name ?? nav.title ?? name,
-      logoUrl: settings.logo_url ?? "",
+      logoUrl: settings.logo_url ?? contentLogo(dir),
       homeUrl: settings.home_url ?? "",
       search: settings.search ?? `${name}-wiki`,
       routes: [settings.routes ?? []].flat(),
     });
   }
   return found;
+}
+
+// "/content-logo.<ext>" when the dataset folder has a logo.<ext> at its top
+// level (uploaded to R2 with the content, served by the Worker), else "".
+function contentLogo(dir) {
+  const ext = ["svg", "png", "webp", "jpg", "jpeg"].find((e) => existsSync(join(dir, `logo.${e}`)));
+  return ext ? `/content-logo.${ext}` : "";
 }
 
 function pick(slug) {

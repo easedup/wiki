@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Per-wiki logos from a `logo.png` (or `.svg`, `.webp`, `.jpg`) uploaded with
+  the content, served at `/content-logo.<ext>`. `wiki deploy` uses it as
+  `LOGO_URL` when `wiki.yml` sets no `logo_url`.
+
 ## [1.1.1] - 2026-12-11
 
 ### Fixed
