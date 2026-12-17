@@ -13,7 +13,7 @@ body:
     attributes:
       label: wiki version
       description: The release tag you're on, or the commit if you run from main.
-      placeholder: v1.1.1
+      placeholder: v1.2.0
     validations:
       required: true
   - type: dropdown

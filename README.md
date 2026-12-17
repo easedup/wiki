@@ -123,7 +123,7 @@ own and take wiki upgrades as version bumps, depend on a release tag instead
 of forking:
 
 ```
-pnpm add "github:easedup/wiki#v1.1.1"
+pnpm add "github:easedup/wiki#v1.2.0"
 pnpm add -D wrangler
 ```
 
@@ -160,7 +160,7 @@ Everything else under `src/` is internal and can change in any release.
 
 ### Versions
 
-Releases are git tags (`v1.1.1`) and follow [Semantic Versioning](https://semver.org/).
+Releases are git tags (`v1.2.0`) and follow [Semantic Versioning](https://semver.org/).
 A **major** version changes something a dependent project relies on:
 
 - the content format: `index.yml`, frontmatter, `wiki.yml`, file layout
