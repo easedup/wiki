@@ -56,7 +56,8 @@ A blockquote starting `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or
 
 If the folder has no `attribution.md`, `/attribution` is generated from the
 `attribution:` block in `index.yml`. A `theme.css` in the folder overrides the
-colours for that wiki alone (see Configuration).
+colours for that wiki alone (see Configuration), and a `logo.png` (or `.svg`,
+`.webp`, `.jpg`) becomes its header logo.
 
 ## Review due pages
 
@@ -195,7 +196,11 @@ it is served at `/content-theme.css` and loaded last.
 | `FEEDBACK_WEBHOOK_URL` | Optional. Receives each submitted feedback rating and comment |
 
 **Logo and favicon:** replace [public/logo.svg](public/logo.svg) and
-[public/favicon.svg](public/favicon.svg), or set `LOGO_URL`.
+[public/favicon.svg](public/favicon.svg), or set `LOGO_URL`. To give each of
+several wikis its own logo, put `logo.png` (or `.svg`, `.webp`, `.jpg`) in the
+wiki's content folder: it is uploaded to R2 with the pages and served at
+`/content-logo.<ext>`, and `wiki deploy` sets `LOGO_URL` to it unless
+`wiki.yml` sets `logo_url`.
 
 ## Routes
 
@@ -208,6 +213,7 @@ it is served at `/content-theme.css` and loaded last.
 | `GET /attribution` | The content's `attribution.md`, or a page generated from `index.yml` |
 | `GET /llms.txt` | A manifest of every page, built from `index.yml` |
 | `GET /content-theme.css` | The content's own `theme.css`, or an empty stylesheet |
+| `GET /content-logo.<ext>` | The content's own `logo.<ext>` (svg, png, webp, jpg), or 404 |
 | `GET /api/search?q=` | Search results as JSON (used by the search box); 503 if search is down |
 | `POST /api/feedback`, `POST /api/track` | "Was this helpful?" widget and outbound-link clicks |
 | `GET /robots.txt`, `/sitemap.xml` | Crawler metadata; the sitemap is built live from R2 |

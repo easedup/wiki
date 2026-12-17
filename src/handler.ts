@@ -11,6 +11,16 @@ import { aiCatalog, apiCatalog, mcpServerCard, robotsTxt, sitemapXml } from "./w
 
 const FEEDBACK_RATINGS = new Set(["yes", "not_sure", "no"]);
 
+// Fallback content types for /content-logo.<ext>, used only if the R2
+// object was stored without one.
+const LOGO_TYPES: Record<string, string> = {
+  svg: "image/svg+xml",
+  png: "image/png",
+  webp: "image/webp",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+};
+
 // Maps a request path to its R2 object key under this deployment's
 // `<prefix>/` prefix — same convention the MCP `get`/`get_all` tools use
 // (mcp.ts). "/" is the wiki's index page; everything else is
@@ -92,6 +102,23 @@ export async function handleRequest(request: Request, env: WikiEnv, ctx: Executi
     const theme = await env.CONTENT.get(`${env.CONTENT_PREFIX}/theme.css`);
     return new Response(theme ? await theme.text() : "", {
       headers: { "content-type": "text/css; charset=utf-8", "cache-control": "public, max-age=3600" },
+    });
+  }
+
+  // Per-wiki header logo: `<prefix>/logo.<ext>` in R2, uploaded with the
+  // content like theme.css above, so each wiki carries its own logo rather
+  // than every deployment shipping every logo in public/. `wiki deploy`
+  // points LOGO_URL here when the dataset folder has a logo file.
+  const logo = pathname.match(/^\/content-logo\.(svg|png|webp|jpe?g)$/);
+  if (logo) {
+    const object = await env.CONTENT.get(`${env.CONTENT_PREFIX}/logo.${logo[1]}`);
+    if (!object) return new Response("Not Found", { status: 404 });
+    return new Response(object.body, {
+      headers: {
+        "content-type": object.httpMetadata?.contentType ?? LOGO_TYPES[logo[1]],
+        "cache-control": "public, max-age=3600",
+        etag: object.httpEtag,
+      },
     });
   }
 

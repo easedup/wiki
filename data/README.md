@@ -10,6 +10,8 @@ data/
     index.md       home page (optional)
     **/*.md        pages, served at their path without .md
     theme.css      colour overrides for this wiki (optional)
+    logo.png       header logo for this wiki (optional; .svg, .webp and
+                   .jpg also work), served at /content-logo.<ext>
     LICENSE        content licence, served at /LICENSE (optional;
                    LICENCE, LICENSE.txt and LICENSE.md are renamed to LICENSE)
     wiki.yml       deploy settings (optional, never uploaded)
@@ -26,7 +28,7 @@ Every field is optional.
 ```yaml
 worker: my-wiki             # Worker name              (default <slug>-wiki)
 site_name: My Wiki          # header, titles, MCP name (default index.yml title)
-logo_url: https://...       # header logo              (default /logo.svg)
+logo_url: https://...       # header logo              (default the folder's logo, else /logo.svg)
 home_url: https://...       # sidebar "Home" link      (default none)
 search: my-wiki-search      # AI Search instance       (default <slug>-wiki)
 routes: [docs.example.com]  # custom domains           (default workers.dev only)
