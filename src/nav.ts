@@ -24,6 +24,13 @@ export type NavIndex = {
   source?: { name?: string; link?: string };
   // Licence/attribution for MCP responses — see attribution.ts.
   attribution?: ContentAttribution;
+  /**
+   * Optional extra nav layer. When true, top-level `items` become buttons in
+   * the site header (between the logo and search), their children become
+   * the tab row and the level below that the side nav. Default false: the
+   * top level is the tab row.
+   */
+  header_nav?: boolean;
   items?: NavItem[];
 };
 
@@ -39,7 +46,7 @@ export function parseNavIndex(raw: string): NavIndex {
 // for the MCP `get_all` tool.
 
 // Shared by side-nav.tsx (auto-expand the branch holding the current page)
-// and page.tsx's SiteHeader (mark the tab holding it as active).
+// and page.tsx's SiteHeader (mark the header button and tab holding it as active).
 export function containsPath(item: NavItem, currentPath: string): boolean {
   if (item.href === currentPath) return true;
   return (item.items ?? []).some((child) => containsPath(child, currentPath));

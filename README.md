@@ -20,8 +20,9 @@ pnpm run content:upload:local   # copy example/ into the local R2 simulator
 pnpm run dev                    # http://localhost:8787
 ```
 
-Search needs a Cloudflare AI Search instance (see below). Everything else works
-locally without one.
+Search is off by default. It needs a Cloudflare AI Search instance and the
+`ai_search` binding uncommented in [wrangler.jsonc](wrangler.jsonc) (see
+below). Everything else works locally without one.
 
 ## Add your own content
 
@@ -54,6 +55,11 @@ A blockquote starting `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or
 `[!CAUTION]` renders as a callout. `index.yml` can also carry a one-sentence
 `description`, used by `/llms.txt`.
 
+The top level of `items` becomes the tab row and everything below it the side
+nav. For one more layer, set `header_nav: true`: the top level then becomes
+buttons in the site header (between the logo and search, which moves to the
+far right), the second level the tabs, and the rest the side nav.
+
 If the folder has no `attribution.md`, `/attribution` is generated from the
 `attribution:` block in `index.yml`. A `theme.css` in the folder overrides the
 colours for that wiki alone (see Configuration), and a `logo.png` (or `.svg`,
@@ -75,8 +81,11 @@ Lists pages whose `review_by` date has passed, or whose `updated` (else
    [wrangler.jsonc](wrangler.jsonc)).
 2. Upload your content under a prefix:
    `pnpm run content:upload -- path/to/my-wiki my-wiki`
-3. Optional, for search: create an AI Search instance called `wiki` over that
-   bucket (or change `instance_name`).
+3. Optional, for search: create an AI Search instance over that bucket, in
+   your account's `default` namespace, with any name. In `wrangler.jsonc`,
+   uncomment the `ai_search` binding and set `instance_name` to that name.
+   The binding is remote even in `wrangler dev`, which fails to start if the
+   instance doesn't exist.
 4. In `wrangler.jsonc`, set `CONTENT_PREFIX` to `my-wiki`, `SITE_NAME` to your
    wiki's name, and optionally `LOGO_URL`, `HOME_URL` and a custom domain
    under `routes`.
@@ -183,7 +192,7 @@ release is listed in [CHANGELOG.md](CHANGELOG.md).
 | Binding | What it is |
 |---|---|
 | `CONTENT` | R2 bucket holding the markdown |
-| `AI_SEARCH` | AI Search instance used by the search box and the MCP `search` tool |
+| `AI_SEARCH` | Optional. AI Search instance used by the search box and the MCP `search` tool |
 
 **Colours:** edit [public/theme.css](public/theme.css) to override any
 `--color-*` token from [src/style.input.css](src/style.input.css). No rebuild

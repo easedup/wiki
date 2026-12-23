@@ -50,11 +50,13 @@ function Brand({ site }: { site: Site }) {
   );
 }
 
-function SearchTrigger() {
+// `compact` (header buttons present): a fixed width at the far right of the
+// header instead of filling the centred column.
+function SearchTrigger({ compact = false }: { compact?: boolean }) {
   return (
     <button
       type="button"
-      className="search-open ml-auto flex size-9 flex-none items-center justify-center gap-2 rounded-md border border-line bg-paper p-0 text-left text-[0.85rem] text-mute-1 cursor-pointer hover:border-accent hover:text-ink focus-visible:border-accent focus-visible:text-ink lg:ml-0 lg:h-auto lg:w-full lg:justify-start lg:px-3 lg:py-2"
+      className={`search-open ml-auto flex size-9 flex-none items-center justify-center gap-2 rounded-md border border-line bg-paper p-0 text-left text-[0.85rem] text-mute-1 cursor-pointer hover:border-accent hover:text-ink focus-visible:border-accent focus-visible:text-ink lg:ml-0 lg:h-auto lg:justify-start lg:px-3 lg:py-2 ${compact ? "lg:w-56" : "lg:w-full"}`}
       id="search-open"
       aria-haspopup="dialog"
       aria-controls="search-dialog"
@@ -337,21 +339,35 @@ function SearchDialog() {
 // responsive for the same reason) keeps the mobile drawer and its backdrop
 // starting right below the full header, only adding the tab row's height at
 // `lg` where that row actually renders.
+//
+// With index.yml's `header_nav: true` there's one more layer above the tabs:
+// `headerItems` render as buttons in the logo row, between the logo and
+// search, and search moves to the far right instead of the centre. Like the
+// tab row they're `lg`-only; below that they lead the mobile drawer.
 function SiteHeader({
   site,
   drawerTopClass,
+  headerItems,
+  activeHeaderItem,
   topItems,
   activeTopItem,
 }: {
   site: Site;
   drawerTopClass: string;
+  headerItems: NavItem[];
+  activeHeaderItem: NavItem | undefined;
   topItems: NavItem[];
   activeTopItem: NavItem | undefined;
 }) {
+  const hasHeaderNav = headerItems.length > 0;
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-line bg-background print:hidden ">
-        <div className="grid h-header grid-cols-[auto_1fr] items-center gap-3 px-5 lg:grid-cols-[1fr_minmax(0,20rem)_1fr] lg:gap-4 lg:px-8 mx-auto max-w-[110rem]">
+        <div
+          className={`grid h-header grid-cols-[auto_1fr] items-center gap-3 px-5 lg:gap-4 lg:px-8 mx-auto max-w-[110rem] ${
+            hasHeaderNav ? "lg:grid-cols-[auto_minmax(0,1fr)_auto]" : "lg:grid-cols-[1fr_minmax(0,20rem)_1fr]"
+          }`}
+        >
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -365,8 +381,34 @@ function SiteHeader({
             </button>
             <Brand site={site} />
           </div>
-          <SearchTrigger />
-          <div className="max-lg:hidden" aria-hidden="true"></div>
+          {hasHeaderNav ? (
+            <>
+              <nav className="hidden min-w-0 items-center gap-1 overflow-x-auto lg:flex" aria-label="Main">
+                {headerItems.map((item, i) => {
+                  const href = firstHref(item);
+                  const active = item === activeHeaderItem;
+                  const linkClass = active
+                    ? "flex-none rounded-md px-3 py-1.5 text-[0.9rem] font-semibold whitespace-nowrap text-accent no-underline bg-accent/10"
+                    : "flex-none rounded-md px-3 py-1.5 text-[0.9rem] font-semibold whitespace-nowrap text-mute-1 no-underline hover:text-ink hover:bg-paper-2";
+                  return href ? (
+                    <Link key={href} to={href} className={linkClass} aria-current={active ? "page" : undefined}>
+                      {item.name}
+                    </Link>
+                  ) : (
+                    <span key={i} className="flex-none px-3 py-1.5 text-[0.9rem] font-bold whitespace-nowrap text-mute-1">
+                      {item.name}
+                    </span>
+                  );
+                })}
+              </nav>
+              <SearchTrigger compact />
+            </>
+          ) : (
+            <>
+              <SearchTrigger />
+              <div className="max-lg:hidden" aria-hidden="true"></div>
+            </>
+          )}
         </div>
         {topItems.length > 0 && (
           <nav className="hidden items-center gap-1 overflow-x-auto px-5 lg:flex lg:px-8 mx-auto max-w-[110rem]" aria-label="Sections">
@@ -533,6 +575,42 @@ function Toc({
   );
 }
 
+// Below `lg` the header buttons and tab row are hidden (see SiteHeader);
+// their items reappear as plain lists at the top of the mobile drawer, so
+// switching sections is still possible there. At `lg`+ they're redundant,
+// so they're dropped entirely.
+function DrawerSections({ label, items, activeItem }: { label: string; items: NavItem[]; activeItem: NavItem | undefined }) {
+  return (
+    <nav aria-label={label} className="mb-4 flex-none border-b border-line pb-4 lg:hidden">
+      <ul className="m-0 list-none p-0 [&_li+li]:mt-1.5">
+        {items.map((item, i) => {
+          const href = firstHref(item);
+          const active = item === activeItem;
+          return (
+            <li key={href ?? i}>
+              {href ? (
+                <Link
+                  to={href}
+                  className={
+                    active
+                      ? "block truncate rounded px-3 py-2 font-bold text-accent bg-accent/10"
+                      : "block truncate rounded px-3 py-2 text-ink hover:bg-paper-2"
+                  }
+                  aria-current={active ? "page" : undefined}
+                >
+                  {item.name}
+                </Link>
+              ) : (
+                <span className="block truncate rounded px-3 py-2 font-bold text-mute-1">{item.name}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
 export function Page() {
   const data = useLoaderData<PageLoaderData>();
   const { title, site, frontmatter, bodyHtml, headings, nav, mdHref, mdUrl, mcpName, mcpUrl, description, notFound } = data;
@@ -550,7 +628,25 @@ export function Page() {
   // instead of at the top every page shares, so every wiki gets both a
   // top nav and a secondary aside nav. Built as a synthetic NavIndex so
   // SideNav itself needs no top-nav-vs-plain branching.
-  const topItems = nav.items ?? [];
+  //
+  // With `header_nav: true` the top level moves up into header buttons
+  // instead, and the tabs (and everything below) are rooted at whichever
+  // button holds the current page — the first one on pages no button
+  // holds, the same fallback the tabs use.
+  const hasHeaderNav = nav.header_nav === true && (nav.items ?? []).length > 0;
+  const headerItems = hasHeaderNav ? (nav.items ?? []) : [];
+  const matchedHeaderItem = headerItems.find((item) => containsPath(item, data.pathname));
+  const activeHeaderItem = hasHeaderNav ? (matchedHeaderItem ?? headerItems[0]) : undefined;
+  // The tab row always shows when there is one: a header button with no
+  // children of its own (e.g. a "Home" page) stands in as its own single
+  // tab, rather than the row vanishing and the header changing height
+  // between sections.
+  const headerOwnTab = hasHeaderNav && activeHeaderItem && !activeHeaderItem.items?.length;
+  const topItems = hasHeaderNav
+    ? headerOwnTab
+      ? [activeHeaderItem]
+      : (activeHeaderItem?.items ?? [])
+    : (nav.items ?? []);
   const hasTopNav = topItems.length > 0;
   // Root paths ("/") never match any tab's own subtree, so `matchedTopItem`
   // is undefined there — `activeTopItem` still falls back to the first tab
@@ -561,13 +657,17 @@ export function Page() {
   const activeTopItem = hasTopNav ? (matchedTopItem ?? topItems[0]) : undefined;
   const sideNavIndex = activeTopItem
     ? { source: { name: activeTopItem.name, link: nav.source?.link }, items: activeTopItem.items ?? [] }
-    : nav;
+    : hasHeaderNav
+      ? { items: [] } // a header button with no children of its own: nothing to show
+      : nav;
   // Empty on a top-level page of its own (e.g. a "Home" tab whose href is
   // "/"), so the trail never just repeats the current page.
-  const breadcrumb =
+  const tabTrail =
     matchedTopItem && matchedTopItem.href !== data.pathname
       ? [matchedTopItem, ...breadcrumbTrail(matchedTopItem.items ?? [], data.pathname)]
       : [];
+  const breadcrumb =
+    matchedHeaderItem && matchedHeaderItem.href !== data.pathname ? [matchedHeaderItem, ...tabTrail] : tabTrail;
   const sequence = notFound ? {} : pageSequence(matchedTopItem, data.pathname);
 
   const pageTitle = title === site.name ? title : `${title} — ${site.name}`;
@@ -649,6 +749,8 @@ export function Page() {
         <SiteHeader
           site={site}
           drawerTopClass={drawerTopClass}
+          headerItems={headerItems}
+          activeHeaderItem={activeHeaderItem}
           topItems={topItems}
           activeTopItem={activeTopItem}
         />
@@ -677,40 +779,9 @@ export function Page() {
             >
               ✕
             </button>
-            {/* Below `lg` the header's own tab row is hidden (see
-                SiteHeader) — its items reappear here, above the content
-                tree, so switching sections is still possible from the
-                drawer. At `lg`+ this is redundant with the header's tab
-                row, so it's dropped entirely. */}
-            {hasTopNav && (
-              <nav aria-label="Sections" className="mb-4 flex-none border-b border-line pb-4 lg:hidden">
-                <ul className="m-0 list-none p-0 [&_li+li]:mt-1.5">
-                  {topItems.map((item, i) => {
-                    const href = firstHref(item);
-                    const active = item === activeTopItem;
-                    return (
-                      <li key={href ?? i}>
-                        {href ? (
-                          <Link
-                            to={href}
-                            className={
-                              active
-                                ? "block truncate rounded px-3 py-2 font-bold text-accent bg-accent/10"
-                                : "block truncate rounded px-3 py-2 text-ink hover:bg-paper-2"
-                            }
-                            aria-current={active ? "page" : undefined}
-                          >
-                            {item.name}
-                          </Link>
-                        ) : (
-                          <span className="block truncate rounded px-3 py-2 font-bold text-mute-1">{item.name}</span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </nav>
-            )}
+            {hasHeaderNav && <DrawerSections label="Main" items={headerItems} activeItem={activeHeaderItem} />}
+            {/* A header button standing in as its own tab would only repeat the list above. */}
+            {hasTopNav && !headerOwnTab && <DrawerSections label="Sections" items={topItems} activeItem={activeTopItem} />}
             <SideNav nav={sideNavIndex} currentPath={data.pathname} />
             <PoweredBy site={site} />
           </aside>

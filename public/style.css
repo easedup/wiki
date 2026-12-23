@@ -793,6 +793,9 @@
   .py-0\.5 {
     padding-block: calc(var(--spacing) * 0.5);
   }
+  .py-1\.5 {
+    padding-block: calc(var(--spacing) * 1.5);
+  }
   .py-2 {
     padding-block: calc(var(--spacing) * 2);
   }
@@ -1275,6 +1278,9 @@
     .lg\:h-auto {
       height: auto;
     }
+    .lg\:w-56 {
+      width: calc(var(--spacing) * 56);
+    }
     .lg\:w-\[20\.655rem\] {
       width: 20.655rem;
     }
@@ -1290,6 +1296,9 @@
     }
     .lg\:grid-cols-\[1fr_minmax\(0\,20rem\)_1fr\] {
       grid-template-columns: 1fr minmax(0,20rem) 1fr;
+    }
+    .lg\:grid-cols-\[auto_minmax\(0\,1fr\)_auto\] {
+      grid-template-columns: auto minmax(0,1fr) auto;
     }
     .lg\:flex-row {
       flex-direction: row;
