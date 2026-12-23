@@ -186,6 +186,11 @@ function summarize(chunkText: string): { preview: string; anchor?: string } {
 // side-nav search dialog — same query, same ranking, same result shape,
 // just formatted differently for an LLM vs. a browser.
 async function runSearch(env: WikiEnv, key_words: string): Promise<SearchHit[]> {
+  // Search is optional (the `ai_search` binding in wrangler.jsonc). Callers
+  // already turn a throw into a 503 (/api/search) or an MCP tool error.
+  if (!env.AI_SEARCH) {
+    throw new Error('Search isn\'t configured for this wiki. Call "get_all" to browse every page instead.');
+  }
   const results = await env.AI_SEARCH.search({
     query: key_words,
     ai_search_options: {

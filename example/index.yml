@@ -1,5 +1,6 @@
 # The wiki's navigation tree and metadata. `items` nodes have a `name`, an
 # optional `href` (a page path, without .md) and optional nested `items`.
+# A node without an `href` links to the first page below it.
 title: Example Wiki
 # Optional: who owns the content, and where it originally comes from.
 organisation:
@@ -16,14 +17,28 @@ attribution:
   conditions: "Credit Example Organisation when you reuse this content."
   source_url: https://example.com/wiki
   version: "1.0"
+# Optional: adds a nav layer above the tabs. The top level of `items` becomes
+# buttons in the site header, the next level the tabs and the rest the side
+# nav. Leave it out to make the top level the tabs.
+header_nav: true
 items:
   - name: Home
     href: /
-  - name: Guides
+  - name: Docs
     items:
-      - name: Getting started
-        href: /guides/getting-started
-      - name: Writing pages
-        href: /guides/writing-pages
-  - name: Attribution
-    href: /attribution
+      - name: Guides
+        items:
+          - name: Getting started
+            href: /guides/getting-started
+          - name: Writing pages
+            href: /guides/writing-pages
+      - name: Reference
+        items:
+          - name: Navigation
+            href: /reference/navigation
+          - name: Routes
+            href: /reference/routes
+  - name: About
+    items:
+      - name: Attribution
+        href: /attribution

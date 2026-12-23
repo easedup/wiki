@@ -6,6 +6,28 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
+### Added
+
+- Optional `header_nav: true` in `index.yml`: the top level of `items` becomes
+  buttons in the site header, between the logo and search, adding a nav layer
+  above the tabs. Search moves to the far right of the header. A header button
+  with no nested `items` shows as its own single tab, so the tab row stays put.
+  On small screens both layers lead the navigation drawer.
+- The example wiki uses `header_nav`, with a new Reference tab documenting
+  navigation and routes.
+
+### Changed
+
+- Search is off by default: the `ai_search` binding in `wrangler.jsonc` is
+  commented out, because `wrangler dev` fails when the named instance doesn't
+  exist. To turn it on, uncomment it and set `instance_name` to an AI Search
+  instance in your account's `default` namespace. `wikis:deploy` only binds
+  each dataset's `search:` instance when the binding is present.
+- `AI_SEARCH` is optional in `WikiEnv`. Without it, `/api/search` answers 503
+  and the MCP `search` tool returns an error saying search isn't configured.
+
 ## [1.2.0] - 2026-12-17
 
 ### Added
@@ -72,7 +94,8 @@ First release.
 - Example content (`example/`) and an upload script.
 - Product spec for wiki and documentation products (`specs/`).
 
-[Unreleased]: https://github.com/easedup/wiki/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/easedup/wiki/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/easedup/wiki/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/easedup/wiki/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/easedup/wiki/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/easedup/wiki/releases/tag/v1.1.0

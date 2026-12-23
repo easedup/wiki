@@ -28,9 +28,11 @@
     "HOME_URL": ""
   },
   "r2_buckets": [{ "binding": "CONTENT", "bucket_name": "wiki" }],
-  // Cloudflare AI Search instance indexing the bucket above. Only used by
-  // the search box and the MCP `search` tool; everything else works without it.
-  "ai_search": [{ "binding": "AI_SEARCH", "instance_name": "wiki", "remote": true }]
+  // Optional. Cloudflare AI Search instance indexing the bucket above, used
+  // only by the search box and the MCP `search` tool. To turn search on,
+  // uncomment this and set instance_name to an instance in your account's
+  // "default" namespace. `wrangler dev` fails if the instance doesn't exist.
+  // "ai_search": [{ "binding": "AI_SEARCH", "instance_name": "", "remote": true }]
   // To serve on your own domain:
   // "routes": [{ "pattern": "docs.example.com", "custom_domain": true }]
 }

@@ -5,8 +5,11 @@
 export interface WikiEnv {
   /** R2 bucket holding the markdown, under `<CONTENT_PREFIX>/`. */
   CONTENT: R2Bucket;
-  /** AI Search instance used by the search box and the MCP `search` tool. */
-  AI_SEARCH: AiSearchInstance;
+  /**
+   * Optional. AI Search instance used by the search box and the MCP `search`
+   * tool. Without it both report that search isn't configured.
+   */
+  AI_SEARCH?: AiSearchInstance;
   /** The R2 prefix this deployment serves. */
   CONTENT_PREFIX: string;
   /** Header, page titles and MCP server name. Empty uses the prefix. */
