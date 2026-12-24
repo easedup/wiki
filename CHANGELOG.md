@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
 ### Added
 
 - Optional `HOME_LOGO_URL` var (`home_logo_url` in `wiki.yml`): an image shown
@@ -100,7 +102,8 @@ First release.
 - Example content (`example/`) and an upload script.
 - Product spec for wiki and documentation products (`specs/`).
 
-[Unreleased]: https://github.com/easedup/wiki/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/easedup/wiki/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/easedup/wiki/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/easedup/wiki/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/easedup/wiki/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/easedup/wiki/compare/v1.1.0...v1.1.1
