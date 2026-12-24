@@ -20,6 +20,8 @@ export interface WikiEnv {
   HOME_URL?: string;
   /** Image shown as the sidebar's "Home" link instead of text. Needs HOME_URL. */
   HOME_LOGO_URL?: string;
+  /** HOME_LOGO_URL's variant for when the OS is in dark mode. Needs HOME_LOGO_URL. */
+  HOME_LOGO_DARK_URL?: string;
   /** Secret. Webhook that receives each final "Was this helpful?" submission. */
   FEEDBACK_WEBHOOK_URL?: string;
 }

@@ -11,6 +11,8 @@ export type Site = {
   homeUrl: string;
   /** Optional image shown as the "Home" link instead of the word "Home". */
   homeLogoUrl: string;
+  /** Optional variant of homeLogoUrl shown when the OS is in dark mode. */
+  homeLogoDarkUrl: string;
 };
 
 export function siteConfig(env: WikiEnv): Site {
@@ -19,5 +21,6 @@ export function siteConfig(env: WikiEnv): Site {
     logoUrl: env.LOGO_URL || "/logo.svg",
     homeUrl: env.HOME_URL || "",
     homeLogoUrl: env.HOME_LOGO_URL || "",
+    homeLogoDarkUrl: env.HOME_LOGO_DARK_URL || "",
   };
 }

@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Optional `HOME_LOGO_DARK_URL` var (`home_logo_dark_url` in `wiki.yml`):
+  shown instead of `HOME_LOGO_URL` when the OS prefers a dark colour scheme.
+
 ## [1.4.0] - 2026-12-24
 
 ### Added

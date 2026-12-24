@@ -27,7 +27,9 @@
     // Optional. Adds a "Home" link to the sidebar footer.
     "HOME_URL": "",
     // Optional. Image shown as that "Home" link instead of the word "Home".
-    "HOME_LOGO_URL": ""
+    "HOME_LOGO_URL": "",
+    // Optional. HOME_LOGO_URL's variant for when the OS is in dark mode.
+    "HOME_LOGO_DARK_URL": ""
   },
   "r2_buckets": [{ "binding": "CONTENT", "bucket_name": "wiki" }],
   // Optional. Cloudflare AI Search instance indexing the bucket above, used
