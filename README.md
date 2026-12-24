@@ -189,6 +189,7 @@ release is listed in [CHANGELOG.md](CHANGELOG.md).
 | `LOGO_URL` | `/logo.svg` | Header logo |
 | `HOME_URL` | none | Adds a "Home" link to the sidebar |
 | `HOME_LOGO_URL` | none | Shows this image as the "Home" link instead of the word (`home_logo_url` in `wiki.yml`) |
+| `HOME_LOGO_DARK_URL` | none | `HOME_LOGO_URL`'s variant when the OS is in dark mode (`home_logo_dark_url` in `wiki.yml`) |
 
 | Binding | What it is |
 |---|---|
