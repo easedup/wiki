@@ -9,6 +9,8 @@ export type Site = {
   logoUrl: string;
   /** Optional link for the footer's "Home" link. Empty hides it. */
   homeUrl: string;
+  /** Optional image shown as the "Home" link instead of the word "Home". */
+  homeLogoUrl: string;
 };
 
 export function siteConfig(env: WikiEnv): Site {
@@ -16,5 +18,6 @@ export function siteConfig(env: WikiEnv): Site {
     name: env.SITE_NAME || env.CONTENT_PREFIX,
     logoUrl: env.LOGO_URL || "/logo.svg",
     homeUrl: env.HOME_URL || "",
+    homeLogoUrl: env.HOME_LOGO_URL || "",
   };
 }

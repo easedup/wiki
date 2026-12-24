@@ -18,6 +18,8 @@ export interface WikiEnv {
   LOGO_URL?: string;
   /** Adds a "Home" link to the sidebar footer. */
   HOME_URL?: string;
+  /** Image shown as the sidebar's "Home" link instead of text. Needs HOME_URL. */
+  HOME_LOGO_URL?: string;
   /** Secret. Webhook that receives each final "Was this helpful?" submission. */
   FEEDBACK_WEBHOOK_URL?: string;
 }

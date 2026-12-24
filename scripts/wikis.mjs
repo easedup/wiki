@@ -33,6 +33,7 @@
 //                              #   logo.svg/png/webp/jpg, uploaded to R2 and served
 //                              #   at /content-logo.<ext>; else /logo.svg)
 //   home_url: https://...      # sidebar "Home" link     (default none)
+//   home_logo_url: /home.svg   # image for that link     (default: the text "Home")
 //   search: my-search          # AI Search instance      (default "<slug>-wiki")
 //   routes: [docs.example.com] # custom domains          (default workers.dev only)
 import { execFileSync } from "node:child_process";
@@ -150,6 +151,7 @@ function findDatasets() {
       siteName: settings.site_name ?? nav.title ?? name,
       logoUrl: settings.logo_url ?? contentLogo(dir),
       homeUrl: settings.home_url ?? "",
+      homeLogoUrl: settings.home_logo_url ?? "",
       search: settings.search ?? `${name}-wiki`,
       routes: [settings.routes ?? []].flat(),
     });
@@ -281,7 +283,7 @@ function writeConfig(d) {
   config.r2_buckets ??= pkgBase.r2_buckets;
   config.ai_search ??= pkgBase.ai_search;
   config.assets = { ...pkgBase.assets, ...base.assets, directory: rel(assetsDir()) };
-  config.vars = { ...base.vars, CONTENT_PREFIX: d.slug, SITE_NAME: d.siteName, LOGO_URL: d.logoUrl, HOME_URL: d.homeUrl };
+  config.vars = { ...base.vars, CONTENT_PREFIX: d.slug, SITE_NAME: d.siteName, LOGO_URL: d.logoUrl, HOME_URL: d.homeUrl, HOME_LOGO_URL: d.homeLogoUrl };
   config.ai_search = (base.ai_search ?? []).map((b) => (b.binding === "AI_SEARCH" ? { ...b, instance_name: d.search } : b));
   if (d.routes.length) config.routes = d.routes.map((pattern) => ({ pattern, custom_domain: true }));
 

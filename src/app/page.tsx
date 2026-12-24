@@ -68,15 +68,22 @@ function SearchTrigger({ compact = false }: { compact?: boolean }) {
 }
 
 // Pinned to the bottom of the left panel (the desktop sidebar and the
-// mobile drawer share this markup). Shows a "Home" link when HOME_URL is set;
+// mobile drawer share this markup). Shows a "Home" link when HOME_URL is set
+// (as HOME_LOGO_URL's image when that's set too, else the word "Home");
 // otherwise it's an empty spacer that keeps the panel's layout.
 function PoweredBy({ site }: { site: Site }) {
   return (
     <div className="mt-auto flex flex-none flex-col gap-1 pt-4 px-3 text-xs text-mute-1">
       {site.homeUrl ? (
-        <a className="text-mute-1 no-underline hover:text-ink" href={site.homeUrl} target="_blank" rel="noopener">
-          Home
-        </a>
+        site.homeLogoUrl ? (
+          <a className="self-start no-underline opacity-80 hover:opacity-100" href={site.homeUrl} target="_blank" rel="noopener">
+            <img className="block h-8 w-auto max-w-40 object-contain" src={site.homeLogoUrl} alt="Home" />
+          </a>
+        ) : (
+          <a className="text-mute-1 no-underline hover:text-ink" href={site.homeUrl} target="_blank" rel="noopener">
+            Home
+          </a>
+        )
       ) : null}
     </div>
   );

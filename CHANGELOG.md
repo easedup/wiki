@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Optional `HOME_LOGO_URL` var (`home_logo_url` in `wiki.yml`): an image shown
+  as the sidebar footer's "Home" link instead of the word "Home". Only used
+  when `HOME_URL` is set.
+
 ## [1.3.0] - 2026-12-24
 
 ### Added

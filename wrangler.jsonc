@@ -25,7 +25,9 @@
     // Optional. Header logo URL; empty uses /logo.svg.
     "LOGO_URL": "",
     // Optional. Adds a "Home" link to the sidebar footer.
-    "HOME_URL": ""
+    "HOME_URL": "",
+    // Optional. Image shown as that "Home" link instead of the word "Home".
+    "HOME_LOGO_URL": ""
   },
   "r2_buckets": [{ "binding": "CONTENT", "bucket_name": "wiki" }],
   // Optional. Cloudflare AI Search instance indexing the bucket above, used

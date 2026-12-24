@@ -188,6 +188,7 @@ release is listed in [CHANGELOG.md](CHANGELOG.md).
 | `SITE_NAME` | the prefix | Header, page titles, MCP server name |
 | `LOGO_URL` | `/logo.svg` | Header logo |
 | `HOME_URL` | none | Adds a "Home" link to the sidebar |
+| `HOME_LOGO_URL` | none | Shows this image as the "Home" link instead of the word (`home_logo_url` in `wiki.yml`) |
 
 | Binding | What it is |
 |---|---|
