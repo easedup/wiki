@@ -1,6 +1,7 @@
 import { createMcpHandler } from "agents/mcp/server";
 
 import { attributionMarkdown } from "./attribution";
+import { classify } from "./client";
 import { createServer } from "./mcp";
 import { searchJson, track } from "./mcp-tools";
 import { navToLlmsTxt, parseNavIndex } from "./nav";
@@ -36,10 +37,11 @@ function toKey(prefix: string, pathname: string): string {
 export async function handleRequest(request: Request, env: WikiEnv, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const pathname = decodeURIComponent(url.pathname);
+  const client = classify(request);
 
   // MCP over Streamable HTTP: a stateless server built per request.
   if (pathname === "/mcp") {
-    return createMcpHandler(() => createServer(env, url.origin))(request, env, ctx);
+    return createMcpHandler(() => createServer(env, url.origin, classify(request, { mcp: true })))(request, env, ctx);
   }
 
   // Agent-discovery metadata (see wellknown.ts). robots.txt and the MCP
@@ -144,7 +146,7 @@ export async function handleRequest(request: Request, env: WikiEnv, ctx: Executi
     const q = url.searchParams.get("q")?.trim() ?? "";
     const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
     try {
-      const results = q ? await searchJson(env, q) : [];
+      const results = q ? await searchJson(env, client, q) : [];
       return new Response(JSON.stringify({ results }), { headers });
     } catch {
       return new Response(JSON.stringify({ results: [], error: "Search is unavailable" }), { status: 503, headers });
@@ -164,7 +166,7 @@ export async function handleRequest(request: Request, env: WikiEnv, ctx: Executi
       const body = (await request.json()) as { event?: unknown; path?: unknown };
       const event = typeof body.event === "string" ? body.event : "";
       const path = typeof body.path === "string" ? body.path.slice(0, 200) : "";
-      if (CLICK_EVENTS.has(event)) track(env, event, path, 0, 0, "ok");
+      if (CLICK_EVENTS.has(event)) track(env, client, event, path, 0, 0, "ok");
     } catch {
       // Malformed beacon payload — nothing to log, nothing to fail.
     }
@@ -191,7 +193,7 @@ export async function handleRequest(request: Request, env: WikiEnv, ctx: Executi
       const isFinal = body.stage === "final";
       const comment = isFinal && typeof body.comment === "string" ? body.comment.trim().slice(0, 2000) : "";
 
-      track(env, isFinal ? "feedback" : "feedback_rating", feedbackPath, 0, 0, "ok", rating);
+      track(env, client, isFinal ? "feedback" : "feedback_rating", feedbackPath, 0, 0, "ok", rating);
 
       if (isFinal) {
         const pageUrl = `${url.origin}${feedbackPath}`;
@@ -233,7 +235,7 @@ export async function handleRequest(request: Request, env: WikiEnv, ctx: Executi
     raw = attributionMarkdown(navText ? parseNavIndex(navText) : {}, url.origin);
     if (!wantsMarkdown) {
       const html = await renderPage({ raw, prefix: env.CONTENT_PREFIX, site: siteConfig(env), pathname, navYaml: navText, origin: url.origin });
-      track(env, "page_view", pathname, 0, raw.length, "ok");
+      track(env, client, "page_view", pathname, 0, raw.length, "ok");
       return htmlResponse(html, pathname);
     }
   }
@@ -248,7 +250,7 @@ export async function handleRequest(request: Request, env: WikiEnv, ctx: Executi
     // entry point into the nav.
     if (pathname === "/") {
       const html = await renderPage({ raw: "", prefix: env.CONTENT_PREFIX, site: siteConfig(env), pathname, navYaml, origin: url.origin });
-      track(env, "page_view", pathname, 0, 0, "ok");
+      track(env, client, "page_view", pathname, 0, 0, "ok");
       return htmlResponse(html, pathname);
     }
     // Any other missing page: the normal shell (header, search, nav)
@@ -256,7 +258,7 @@ export async function handleRequest(request: Request, env: WikiEnv, ctx: Executi
     // its own label so broken links can be reported without counting as
     // server errors.
     const html = await renderPage({ raw: "", prefix: env.CONTENT_PREFIX, site: siteConfig(env), pathname, navYaml, origin: url.origin, notFound: true });
-    track(env, "not_found", pathname, 0, 0, "ok");
+    track(env, client, "not_found", pathname, 0, 0, "ok");
     return new Response(html, {
       status: 404,
       headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60", vary: "Accept" },
@@ -272,7 +274,7 @@ export async function handleRequest(request: Request, env: WikiEnv, ctx: Executi
     // clients, e.g. curl). Bucket the former as page_copy and everything
     // else as a real markdown_view so the two don't get folded together.
     const isJsFetch = request.headers.get("sec-fetch-dest") === "empty";
-    track(env, isJsFetch ? "page_copy" : "markdown_view", pathname, 0, raw.length, "ok");
+    track(env, client, isJsFetch ? "page_copy" : "markdown_view", pathname, 0, raw.length, "ok");
     return new Response(raw, {
       headers: {
         "content-type": "text/markdown; charset=utf-8",
@@ -287,7 +289,7 @@ export async function handleRequest(request: Request, env: WikiEnv, ctx: Executi
 
   const navYaml = (await navObject?.text()) ?? undefined;
   const html = await renderPage({ raw, prefix: env.CONTENT_PREFIX, site: siteConfig(env), pathname, navYaml, origin: url.origin });
-  track(env, "page_view", pathname, 0, raw.length, "ok");
+  track(env, client, "page_view", pathname, 0, raw.length, "ok");
   return htmlResponse(html, pathname);
 }
 

@@ -248,8 +248,20 @@ for example:
 
 ```json
 { "event": "usage", "prefix": "my-wiki", "tool": "get", "target": "/guides/intro",
-  "duration_ms": 41, "result_size": 18234, "status": "ok", "error": "" }
+  "duration_ms": 41, "result_size": 18234, "status": "ok", "error": "",
+  "client": "agent", "client_name": "Claude-User", "asn": 13335, "country": "AU",
+  "verified_bot": false, "bot_score": 0 }
 ```
+
+`client` says who made the request, guessed mostly from the user-agent
+(`src/client.ts`): `browser` (a person), `agent` (an AI assistant fetching for
+a person: every MCP call, plus fetchers such as `ChatGPT-User`), `crawler`
+(search and AI crawlers, link previews, scripts) or `unknown`. `client_name` is
+a short product name such as `Chrome`, `GPTBot` or `python-httpx`. `asn` and
+`country` come from Cloudflare's `request.cf`; `verified_bot` and `bot_score`
+are only filled in on zones with Bot Management. No IP address or full
+user-agent is logged. User-agents can be faked, so treat the split as an
+estimate.
 
 With `observability.enabled` (on by default) these go to
 [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/),
@@ -263,6 +275,7 @@ Useful queries in the Workers Logs query builder, filtered on `event = usage`
 (add `prefix = <wiki>` for one wiki):
 
 - Most read pages: `tool = page_view`, group by `target`.
+- People, agents and crawlers: group by `client` (and `client_name`).
 - Searches that found nothing: `tool` in `search`, `search_web` and
   `result_size = 0`, group by `target`.
 - Broken links: `tool = not_found`, group by `target`.

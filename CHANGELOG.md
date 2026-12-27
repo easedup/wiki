@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Usage events say who made the request: `client` (`browser`, `agent`,
+  `crawler` or `unknown`), `client_name`, `asn`, `country`, `verified_bot`
+  and `bot_score`. See "Usage logs" in the README.
+
 ## [1.5.0] - 2026-12-24
 
 ### Added
