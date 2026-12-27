@@ -6,6 +6,7 @@
 // three tools read the `CONTENT` R2 bucket under a `<prefix>/` prefix, and
 // `search` queries the AI Search instance bound as `env.AI_SEARCH`, scoped
 // to that prefix with a `folder` metadata filter.
+import type { Client } from "./client";
 import { ATTRIBUTION_META_KEY, attributionText, resolveAttribution, type Attribution } from "./attribution";
 import { navToMarkdown, parseNavIndex, type NavIndex } from "./nav";
 import type { WikiEnv } from "./env";
@@ -54,10 +55,14 @@ function attributed(text: string, attribution: Attribution): ToolResult {
 // Exported so worker.ts can log site-only events (page_view, not_found,
 // markdown_view, page_copy, chatgpt_click, claude_click, feedback) with the
 // same shape.
-export function track(env: WikiEnv, tool: string, target: string, durationMs: number, resultSize: number, status: "ok" | "error", error = "") {
+//
+// `client` says who made the request (client.ts): browser, agent, crawler
+// or unknown, with a short product name, network and country.
+export function track(env: WikiEnv, client: Client, tool: string, target: string, durationMs: number, resultSize: number, status: "ok" | "error", error = "") {
   console.log({
     event: "usage",
     prefix: env.CONTENT_PREFIX,
+    ...client,
     tool,
     target,
     duration_ms: durationMs,
@@ -67,7 +72,7 @@ export function track(env: WikiEnv, tool: string, target: string, durationMs: nu
   });
 }
 
-export async function getAllTool(env: WikiEnv, origin: string): Promise<ToolResult> {
+export async function getAllTool(env: WikiEnv, origin: string, client: Client): Promise<ToolResult> {
   const start = Date.now();
   try {
     // The wiki's nav tree (index.yml) doubles as its index of browsable
@@ -80,17 +85,17 @@ export async function getAllTool(env: WikiEnv, origin: string): Promise<ToolResu
     const nav = parseNavIndex(await object.text());
     const text = navToMarkdown(nav);
     if (!text) throw new Error(`Empty index: ${key}`);
-    track(env, "get_all", "", Date.now() - start, text.length, "ok");
+    track(env, client, "get_all", "", Date.now() - start, text.length, "ok");
     return attributed(text, resolveAttribution(nav, origin));
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : String(error);
-    track(env, "get_all", "", Date.now() - start, 0, "error", msg);
+    track(env, client, "get_all", "", Date.now() - start, 0, "error", msg);
     console.error("get_all error:", error);
     return { content: [{ type: "text", text: `Error: ${msg}` }], isError: true };
   }
 }
 
-export async function getTool(env: WikiEnv, origin: string, path: string): Promise<ToolResult> {
+export async function getTool(env: WikiEnv, origin: string, client: Client, path: string): Promise<ToolResult> {
   const start = Date.now();
   try {
     const [object, nav] = await Promise.all([env.CONTENT.get(`${env.CONTENT_PREFIX}${path}.md`), loadNavSafe(env)]);
@@ -99,11 +104,11 @@ export async function getTool(env: WikiEnv, origin: string, path: string): Promi
     // The page's own frontmatter narrows source_url/content_version/statement
     // to this document (source_url, updated, title).
     const { frontmatter } = parseFrontmatter(text);
-    track(env, "get", path, Date.now() - start, text.length, "ok");
+    track(env, client, "get", path, Date.now() - start, text.length, "ok");
     return attributed(text, resolveAttribution(nav, origin, frontmatter));
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : String(error);
-    track(env, "get", path, Date.now() - start, 0, "error", msg);
+    track(env, client, "get", path, Date.now() - start, 0, "error", msg);
     console.error("get error:", error);
     return { content: [{ type: "text", text: `Error: ${msg}` }], isError: true };
   }
@@ -235,7 +240,7 @@ async function runSearch(env: WikiEnv, key_words: string): Promise<SearchHit[]> 
     });
 }
 
-export async function searchTool(env: WikiEnv, origin: string, key_words: string): Promise<ToolResult> {
+export async function searchTool(env: WikiEnv, origin: string, client: Client, key_words: string): Promise<ToolResult> {
   const start = Date.now();
   try {
     const [hits, nav] = await Promise.all([runSearch(env, key_words), loadNavSafe(env)]);
@@ -251,13 +256,13 @@ export async function searchTool(env: WikiEnv, origin: string, key_words: string
       resultText += 'No relevant pages found for this query. Try different or broader key words, or call "get_all" to browse every page.';
     }
 
-    track(env, "search", key_words, Date.now() - start, hits.length, "ok");
+    track(env, client, "search", key_words, Date.now() - start, hits.length, "ok");
     // Wiki-level: hits span several pages, and `get` on any of them
     // returns that page's own, narrower attribution.
     return attributed(resultText, resolveAttribution(nav, origin));
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : String(error);
-    track(env, "search", key_words, Date.now() - start, 0, "error", msg);
+    track(env, client, "search", key_words, Date.now() - start, 0, "error", msg);
     console.error("search error:", error);
     return { content: [{ type: "text", text: `Error: ${msg}` }], isError: true };
   }
@@ -268,15 +273,15 @@ export async function searchTool(env: WikiEnv, origin: string, key_words: string
 // distinct usage label ("search_web") so on-site usage doesn't get
 // folded into the MCP tool's numbers. Rethrows on a backend failure so the
 // route can answer with an error rather than an empty "no results" list.
-export async function searchJson(env: WikiEnv, key_words: string): Promise<SearchHit[]> {
+export async function searchJson(env: WikiEnv, client: Client, key_words: string): Promise<SearchHit[]> {
   const start = Date.now();
   try {
     const hits = await runSearch(env, key_words);
-    track(env, "search_web", key_words, Date.now() - start, hits.length, "ok");
+    track(env, client, "search_web", key_words, Date.now() - start, hits.length, "ok");
     return hits;
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : String(error);
-    track(env, "search_web", key_words, Date.now() - start, 0, "error", msg);
+    track(env, client, "search_web", key_words, Date.now() - start, 0, "error", msg);
     console.error("search error:", error);
     throw error;
   }
